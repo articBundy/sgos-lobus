@@ -86,6 +86,11 @@
       <input type="text" id="inpRepo" value="articBundy/sgos-lobus">
     </div>
 
+    <div class="fg">
+      <label>Token de Acceso (Solo si el repo es Privado)</label>
+      <input type="password" id="inpToken" placeholder="github_pat_... (dejar vacío si es público)">
+    </div>
+
     <div class="status-box">
       <span id="lblLocalVer">Versión local: v1.0.0</span>
       <span id="lblFolder">Carpeta: No seleccionada</span>
@@ -104,6 +109,7 @@
       let _appDirHandle = null;
 
       const inpRepo = document.getElementById('inpRepo');
+      const inpToken = document.getElementById('inpToken');
       const lblLocalVer = document.getElementById('lblLocalVer');
       const lblFolder = document.getElementById('lblFolder');
       const btnPick = document.getElementById('btnPick');
@@ -111,6 +117,9 @@
       const logBox = document.getElementById('logBox');
 
       inpRepo.value = DEFAULT_REPO;
+      const savedToken = localStorage.getItem('sgos_gh_token');
+      if (savedToken) inpToken.value = savedToken;
+
       const savedVer = localStorage.getItem('sgos_app_version');
       if (savedVer) lblLocalVer.textContent = 'Versión local instalada: v' + savedVer;
 
@@ -118,6 +127,20 @@
         const time = new Date().toLocaleTimeString();
         logBox.textContent += `\n[${time}] ${msg}`;
         logBox.scrollTop = logBox.scrollHeight;
+      }
+
+      async function fetchGitHubFile(repo, path, token) {
+        const url = `https://github.com{repo}/contents/${path}?ref=${BRANCH}&t=${Date.now()}`;
+        const headers = {
+          'Accept': 'application/vnd.github.v3.raw'
+        };
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+
+        const res = await fetch(url, { headers });
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status} al leer ${path} (verifica si el repo es privado o falta el token)`);
+        }
+        return await res.text();
       }
 
       async function writeRelativeFile(rootHandle, relPath, content) {
@@ -145,26 +168,26 @@
 
       btnRun.onclick = async () => {
         const repo = inpRepo.value.trim();
+        const token = inpToken.value.trim();
         if (!repo || !_appDirHandle) return;
+
+        if (token) {
+          try { localStorage.setItem('sgos_gh_token', token); } catch (_) {}
+        }
 
         btnRun.disabled = true;
         log('Consultando manifest.json en GitHub...');
 
         try {
-          const baseUrl = `https://githubusercontent.com{repo}/${BRANCH}`;
-          const resMan = await fetch(`${baseUrl}/manifest.json?t=${Date.now()}`);
-          if (!resMan.ok) throw new Error('No se encontró manifest.json en el repositorio (' + resMan.status + ')');
-
-          const manifest = await resMan.json();
+          const rawManifest = await fetchGitHubFile(repo, 'manifest.json', token);
+          const manifest = JSON.parse(rawManifest);
           log(`Versión encontrada: v${manifest.version} (${manifest.notes || 'Sin notas'})`);
 
           const downloaded = [];
           for (const filePath of manifest.files) {
             log('Descargando: ' + filePath + '...');
-            const resFile = await fetch(`${baseUrl}/${filePath}?t=${Date.now()}`);
-            if (!resFile.ok) throw new Error(`Error al descargar ${filePath} (${resFile.status})`);
-            const text = await resFile.text();
-            if (!text || text.trim().startsWith('<!DOCTYPE') && filePath !== 'index.html') {
+            const text = await fetchGitHubFile(repo, filePath, token);
+            if (!text || (text.trim().startsWith('<!DOCTYPE') && filePath !== 'index.html')) {
               throw new Error(`Contenido inválido recibido para ${filePath}`);
             }
             downloaded.push({ path: filePath, text });
