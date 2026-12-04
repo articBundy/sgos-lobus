@@ -1,0 +1,185 @@
+@media print {
+  @page {
+    size: letter portrait;
+    margin: 0;
+  }
+
+  html, body {
+    width: 21.59cm;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    color: #000 !important;
+    font-family: Arial, Helvetica, sans-serif !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  #appRoot, .drawer-backdrop, .modal-backdrop {
+    display: none !important;
+  }
+
+  #printContainer {
+    display: block !important;
+    width: 21.59cm;
+  }
+
+  .print-sheet {
+    width: 21.59cm;
+    height: 27.94cm;
+    padding: 0.95cm 1.2cm;
+    box-sizing: border-box;
+    position: relative;
+    overflow: hidden;
+    page-break-after: always;
+  }
+  .print-sheet:last-child {
+    page-break-after: auto;
+  }
+
+  .p-title-main {
+    text-align: center;
+    font-size: 16pt;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    margin-bottom: 1px;
+  }
+  .p-subtitle {
+    text-align: center;
+    font-size: 11pt;
+    font-weight: 400;
+    margin-bottom: 4px;
+  }
+  .p-folio-row {
+    text-align: right;
+    font-size: 10.5pt;
+    font-weight: 700;
+    margin-bottom: 5px;
+  }
+  .p-sec-header {
+    text-align: center;
+    font-size: 10.5pt;
+    font-weight: 700;
+    text-decoration: underline;
+    margin: 6px 0 4px 0;
+  }
+
+  table.p-grid {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 8.2pt;
+  }
+  table.p-grid td, table.p-grid th {
+    border: 1px solid #000;
+    padding: 3.5px 5px;
+    vertical-align: middle;
+    word-wrap: break-word;
+  }
+  table.p-grid td.lbl {
+    font-weight: 700;
+    text-align: left;
+  }
+  table.p-grid td.val {
+    text-align: center;
+    font-style: italic;
+  }
+  table.p-grid td.gap {
+    border-top: none;
+    border-bottom: none;
+    width: 2%;
+    padding: 0;
+  }
+
+  .p-falla-box {
+    border: 1px solid #000;
+    height: 1.55cm;
+    padding: 4px 8px;
+    text-align: center;
+    font-size: 8.5pt;
+    font-style: italic;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .p-legal-box {
+    border: 1px solid #000;
+    padding: 4px 6px;
+    margin-top: 6px;
+    font-size: 5.8pt;
+    font-weight: 700;
+    line-height: 1.25;
+    text-align: justify;
+  }
+  .p-legal-box p { margin-bottom: 3px; }
+  .p-legal-box p:last-child { margin-bottom: 0; }
+
+  table.p-sign {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 6px;
+    font-size: 8.2pt;
+  }
+  table.p-sign td {
+    border: 1px solid #000;
+    width: 50%;
+    text-align: center;
+  }
+  table.p-sign tr.sign-space td { height: 0.78cm; }
+  table.p-sign tr.sign-label td { padding: 3px; }
+
+  .p-cut-line {
+    position: absolute;
+    top: 17.65cm;
+    left: 1.2cm;
+    right: 1.2cm;
+    border-top: 2px dashed #000;
+  }
+
+  .p-talon-area {
+    position: absolute;
+    top: 17.85cm;
+    left: 1.2cm;
+    right: 1.2cm;
+  }
+  .p-talon-title {
+    text-align: center;
+    font-size: 14pt;
+    font-weight: 700;
+    line-height: 1.05;
+  }
+  .p-talon-sub {
+    text-align: center;
+    font-size: 10pt;
+    margin-bottom: 3px;
+  }
+  .p-whatsapp-banner {
+    text-align: center;
+    font-size: 7.5pt;
+    font-weight: 700;
+    text-decoration: underline;
+    margin: 4px 0 2px 0;
+  }
+  .p-whatsapp-phone {
+    text-align: center;
+    font-size: 11pt;
+    font-weight: 700;
+    text-decoration: underline;
+    margin-bottom: 4px;
+  }
+
+  table.p-req-rows {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 2px;
+    font-size: 8.5pt;
+  }
+  table.p-req-rows th, table.p-req-rows td {
+    border: 1px solid #000;
+    padding: 3px 5px;
+    text-align: center;
+  }
+  table.p-req-rows td { height: 0.54cm; }
+}

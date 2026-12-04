@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SGOS-LOBUS | Sistema de Gestion de Ordenes de Servicio</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+
+<body>
+  <div id="appRoot">
+    <!-- =================================================================== -->
+    <!-- PANTALLA 1: CONEXION DE CARPETA COMPARTIDA Y LICENCIA               -->
+    <!-- =================================================================== -->
+    <div id="viewAuth" class="auth-wrapper">
+      <div class="auth-card">
+        <div class="auth-title">SGOS-LOBUS</div>
+        <div class="auth-sub">Centro de Servicio Autorizado LOBUS &mdash; CS IXCOTEL</div>
+
+        <div id="authAlert" class="alert alert-error hidden"></div>
+
+        <!-- Paso 1A: Primera conexion de carpeta compartida -->
+        <div id="stepConnect">
+          <p style="font-size:12.5px;color:var(--muted);margin-bottom:10px;text-align:center;">
+            Seleccione la carpeta compartida donde se almacenan los registros del taller.
+          </p>
+          <button type="button" id="btnConnectFolder" class="btn btn-primary w-full">
+            Conectar Carpeta Compartida
+          </button>
+        </div>
+
+        <!-- Paso 1B: Carpeta ya vinculada tras reinicio de PC (1 clic) -->
+        <div id="stepResume" class="hidden">
+          <div class="alert alert-info" style="text-align:center;margin-bottom:10px;">
+            Carpeta vinculada: <strong id="lblSavedFolderName">SGOS-DATOS</strong>
+          </div>
+          <button type="button" id="btnResumeFolder" class="btn btn-primary w-full">
+            Entrar al Sistema
+          </button>
+          <button type="button" id="btnChangeFolder" class="btn btn-outline btn-sm w-full" style="margin-top:8px;">
+            Cambiar Carpeta Compartida
+          </button>
+        </div>
+
+        <!-- Paso 2A: Inicializacion Primer Arranque Unico -->
+        <div id="stepInitFirst" class="hidden">
+          <div class="form-group">
+            <label for="initMasterPass">Contrasena SuperUsuario (SU) *</label>
+            <input type="password" id="initMasterPass" autocomplete="off" placeholder="Minimo 4 caracteres">
+          </div>
+          <div class="form-group">
+            <label for="initDays">Vigencia Inicial del Sistema (Dias) *</label>
+            <input type="number" id="initDays" value="30" min="1" max="30">
+          </div>
+          <button type="button" id="btnInitSystem" class="btn btn-success w-full" style="margin-top:8px;">
+            Inicializar y Entrar
+          </button>
+        </div>
+
+        <!-- Paso 2B: Bloqueo Global por Vigencia Expirada -->
+        <div id="stepExpiredLock" class="hidden">
+          <div class="alert alert-error" style="text-align:center;">
+            <strong>VIGENCIA EXPIRADA</strong><br>
+            El periodo de uso ha concluido para todas las estaciones.
+          </div>
+          <div class="form-group">
+            <label for="expiredSuPass">Contrasena SuperUsuario (SU)</label>
+            <input type="password" id="expiredSuPass" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label for="expiredRenewDays">Extender Vigencia (Dias)</label>
+            <input type="number" id="expiredRenewDays" value="30" min="1" max="30">
+          </div>
+          <button type="button" id="btnUnlockExpired" class="btn btn-primary w-full" style="margin-top:8px;">
+            Extender Vigencia y Desbloquear
+          </button>
+        </div>
+        <!-- Paso 2C: Migracion Controlada de Licencia Anterior (V1 -> V2) -->
+        <div id="stepMigrateV1" class="hidden">
+          <div class="alert alert-info" style="text-align:center;">
+            <strong>ACTUALIZACION DE SEGURIDAD</strong><br>
+            Se detecto una licencia de version anterior. Ingrese su Contrasena SU para actualizarla conservando todos
+            sus registros.
+          </div>
+          <div class="form-group">
+            <label for="migrateSuPass">Contrasena SuperUsuario (SU)</label>
+            <input type="password" id="migrateSuPass" autocomplete="off">
+          </div>
+          <button type="button" id="btnMigrateV1" class="btn btn-primary w-full" style="margin-top:8px;">
+            Actualizar Licencia y Entrar
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+
+    <!-- =================================================================== -->
+    <!-- PANTALLA 2: ESPACIO DE TRABAJO PRINCIPAL                            -->
+    <!-- =================================================================== -->
+    <div id="viewMain" class="hidden">
+      <header class="topbar">
+        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;">
+          <span id="secretHeaderTrigger" class="brand-trigger">CENTRO DE SERVICIO AUTORIZADO LOBUS</span>
+          <span id="badgeBranch" class="brand-badge">CS IXCOTEL</span>
+        </div>
+
+        <nav class="nav-group">
+          <button type="button" id="btnQuickSearchF2" class="btn btn-accent btn-sm">Consulta [F2]</button>
+          <button type="button" id="btnToggleAdmin" class="btn btn-nav btn-sm">Administracion</button>
+        </nav>
+
+      </header>
+
+      <div class="app-shell">
+        <aside id="sideNav" class="side-nav" aria-label="Menu de vistas">
+          <button type="button" id="btnToggleSideNav" class="side-nav-toggle" title="Expandir / Contraer menu">
+            <span class="side-nav-label">VISTAS</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+
+          <button type="button" class="side-nav-item active" data-view-target="panelOdeNew"
+            title="1. Registrar Nueva ODE">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="12" y1="18" x2="12" y2="12"></line>
+              <line x1="9" y1="15" x2="15" y2="15"></line>
+            </svg>
+            <span class="side-nav-label">Nueva ODE</span>
+          </button>
+
+          <button type="button" class="side-nav-item" data-view-target="panelExplorerOde" title="2. Explorador de ODE">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+              <circle cx="12" cy="13" r="3"></circle>
+              <line x1="16.5" y1="17.5" x2="14.2" y2="15.2"></line>
+            </svg>
+            <span class="side-nav-label">Explorador ODE</span>
+          </button>
+
+          <button type="button" class="side-nav-item" data-view-target="panelExplorerOds" title="3. Explorador de ODS">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;">
+              <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+              <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+              <polyline points="9 14 11 16 15 12"></polyline>
+            </svg>
+            <span class="side-nav-label">Explorador ODS</span>
+          </button>
+
+          <button type="button" class="side-nav-item" data-view-target="panelIncidencias"
+            title="4. Bitacora de Incidencias">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            <span class="side-nav-label">Incidencias</span>
+          </button>
+        </aside>
+
+        <div class="app-workspace">
+          <main class="container">
+
+            <div id="globalToast" class="alert hidden"></div>
+
+            <!-- =============================================================== -->
+            <!-- VISTA PRINCIPAL: CAPTURA DE ORDEN DE ENTRADA (ODE)              -->
+            <!-- =============================================================== -->
+            <section id="panelOdeNew" class="panel ode-vertical-wrap">
+              <div class="panel-header">
+                <div class="panel-title">Nueva Orden de Entrada (ODE)</div>
+                <div style="font-weight:700;color:var(--primary);">Proximo Folio: <span id="lblNextFolio">IXC679</span>
+                </div>
+              </div>
+
+              <form id="formOde">
+                <!-- BLOQUE 1: DATOS DEL CLIENTE -->
+                <div
+                  style="font-size:11px;font-weight:800;color:var(--primary);background:#e2e8f0;padding:4px 8px;border-radius:3px;margin-bottom:8px;">
+                  1. DATOS DEL CLIENTE
+                </div>
+                <div class="grid-2">
+                  <div class="form-group">
+                    <label for="odePhone">Numero de Contacto *</label>
+                    <input type="tel" id="odePhone" maxlength="15" required autocomplete="off">
+
+                    <div id="clientQuickPopover" class="client-popover hidden">
+                      <div class="client-popover-header">
+                        <span>Registrar Cliente Nuevo</span>
+                        <button type="button" id="btnCloseClientPopover" class="btn btn-outline btn-sm"
+                          style="padding:1px 6px;">X</button>
+                      </div>
+                      <div class="form-group">
+                        <label for="popClientPhone">Telefono Principal *</label>
+                        <input type="tel" id="popClientPhone" maxlength="15">
+                      </div>
+                      <div class="form-group">
+                        <label for="popClientName">Nombre Completo *</label>
+                        <input type="text" id="popClientName" class="uppercase">
+                      </div>
+                      <button type="button" id="btnApplyClientPopover" class="btn btn-primary btn-sm w-full">Guardar y
+                        Aplicar</button>
+                    </div>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="odeClientName">Nombre del Cliente *</label>
+                    <textarea id="odeClientName" rows="1" class="uppercase auto-grow" required></textarea>
+                  </div>
+                </div>
+
+                <!-- BLOQUE 2: DATOS DEL EQUIPO (AUTOCOMPLETADO POR MODELO) -->
+                <div
+                  style="font-size:11px;font-weight:800;color:var(--primary);background:#e2e8f0;padding:4px 8px;border-radius:3px;margin:8px 0;">
+                  2. DATOS DEL EQUIPO (AUTOCOMPLETADO POR MODELO)
+                </div>
+                <div class="grid-2">
+                  <div class="form-group">
+                    <label for="odeModelo">Modelo y Tipo *</label>
+                    <input type="text" id="odeModelo" list="modelsList" class="uppercase" required autocomplete="off">
+                    <datalist id="modelsList"></datalist>
+
+                    <div id="modelQuickPopover" class="client-popover hidden">
+                      <div class="client-popover-header">
+                        <span>Registrar Modelo Nuevo</span>
+                        <button type="button" id="btnCloseModelPopover" class="btn btn-outline btn-sm"
+                          style="padding:1px 6px;">X</button>
+                      </div>
+                      <div class="form-group">
+                        <label for="popModelCode">Modelo y Tipo *</label>
+                        <input type="text" id="popModelCode" class="uppercase">
+                      </div>
+                      <div class="form-group">
+                        <label for="popModelBrand">Marca *</label>
+                        <input type="text" id="popModelBrand" list="brandsList" class="uppercase">
+                      </div>
+                      <div class="form-group">
+                        <label for="popModelDesc">Descripcion del Equipo *</label>
+                        <input type="text" id="popModelDesc" class="uppercase">
+                      </div>
+                      <button type="button" id="btnApplyModelPopover" class="btn btn-primary btn-sm w-full">Guardar y
+                        Aplicar</button>
+                    </div>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="odeMarca">Marca *</label>
+                    <input type="text" id="odeMarca" list="brandsList" class="uppercase" required>
+                    <datalist id="brandsList">
+                      <option value="DEWALT">
+                      <option value="MAKITA">
+                      <option value="STANLEY">
+                      <option value="STIHL">
+                      <option value="GONI">
+                      <option value="MILWAUKEE">
+                    </datalist>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="odeDescripcion">Descripcion del Equipo *</label>
+                  <textarea id="odeDescripcion" rows="1" class="uppercase auto-grow" required></textarea>
+                </div>
+
+                <div class="grid-2">
+                  <div class="form-group">
+                    <label for="odeSerie">Numero de Serie</label>
+                    <input type="text" id="odeSerie" class="uppercase" placeholder="NO LEGIBLE">
+                  </div>
+
+                  <div class="form-group">
+                    <label for="odeEstadoFisico">Estado Fisico</label>
+                    <textarea id="odeEstadoFisico" rows="1" class="uppercase auto-grow"
+                      placeholder="DETALLES DE USO"></textarea>
+                  </div>
+                </div>
+
+                <!-- BLOQUE 3: SERVICIO, GARANTIA Y FALLA REPORTADA -->
+                <div
+                  style="font-size:11px;font-weight:800;color:var(--primary);background:#e2e8f0;padding:4px 8px;border-radius:3px;margin:8px 0;">
+                  3. SERVICIO, GARANTIA Y FALLA REPORTADA
+                </div>
+                <div class="grid-2">
+                  <div class="form-group">
+                    <label for="odeServicio">Tipo de Servicio *</label>
+                    <select id="odeServicio">
+                      <option value="REPARACION CON COSTO">REPARACION CON COSTO</option>
+                      <option value="GARANTIA">GARANTIA</option>
+                    </select>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="odeSucVenta">Suc. de Venta</label>
+                    <textarea id="odeSucVenta" rows="1" class="uppercase auto-grow"
+                      placeholder="CLIENTE PARTICULAR"></textarea>
+                  </div>
+                </div>
+
+                <div class="grid-2">
+                  <div class="form-group">
+                    <label for="odeFechaCompra">Fecha de Compra (Ticket)</label>
+                    <input type="text" id="odeFechaCompra" placeholder="DD/MM/AAAA">
+                  </div>
+
+                  <div class="form-group">
+                    <label for="odeDistribuidor">Distribuidor</label>
+                    <textarea id="odeDistribuidor" rows="1" class="uppercase auto-grow"
+                      placeholder="PARTICULAR"></textarea>
+                  </div>
+                </div>
+
+                <div class="grid-2">
+                  <div class="form-group">
+                    <label for="odeTecnico">Tecnico Asignado *</label>
+                    <select id="odeTecnico" required></select>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="odeFechaIngreso">Fecha de Ingreso *</label>
+                    <input type="text" id="odeFechaIngreso" required>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="odeFalla">Falla Reportada *</label>
+                  <textarea id="odeFalla" rows="2" class="uppercase auto-grow" required></textarea>
+                </div>
+
+                <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap;">
+                  <button type="button" id="btnClearOde" class="btn btn-outline">Limpiar Formulario</button>
+                  <button type="submit" class="btn btn-primary">Guardar ODE y Vista Previa</button>
+                </div>
+              </form>
+            </section>
+
+
+            <!-- =============================================================== -->
+            <!-- VISTA C: PANEL DE ADMINISTRACION                                -->
+            <!-- =============================================================== -->
+            <section id="panelAdmin" class="panel hidden">
+              <div class="panel-header">
+                <div class="panel-title">Administracion de Sucursal, Tecnicos y Catalogos</div>
+                <button type="button" id="btnBackToOde" class="btn btn-outline btn-sm">&larr; Volver a Captura
+                  ODE</button>
+              </div>
+
+
+              <div class="grid-2">
+                <div class="panel">
+                  <div class="panel-title" style="margin-bottom:10px;">Consecutivo de Folio (IXC)</div>
+                  <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;">
+                    <div class="form-group" style="flex:1;margin-bottom:0;">
+                      <label for="adminNextFolio">Siguiente Numero</label>
+                      <input type="number" id="adminNextFolio" min="1">
+                    </div>
+                    <button type="button" id="btnSaveFolioSeq" class="btn btn-primary">Actualizar Folio</button>
+                  </div>
+                </div>
+
+                <div class="panel">
+                  <div class="panel-title" style="margin-bottom:10px;">Alta de Tecnico</div>
+                  <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;">
+                    <div class="form-group" style="flex:1;margin-bottom:0;">
+                      <label for="adminNewTechName">Nombre Completo</label>
+                      <input type="text" id="adminNewTechName" class="uppercase">
+                    </div>
+                    <button type="button" id="btnAddTech" class="btn btn-success">Agregar</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-title" style="margin-bottom:10px;">Tecnicos Registrados</div>
+                <div class="table-responsive">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Nombre</th>
+                        <th>Estado</th>
+                        <th>Accion</th>
+                      </tr>
+                    </thead>
+                    <tbody id="adminTechBody"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-header">
+                  <div class="panel-title">Catalogo de Clientes</div>
+                  <input type="text" id="adminClientSearchInput" class="uppercase"
+                    placeholder="Filtrar por telefono o nombre..." style="max-width:260px;">
+                </div>
+                <div class="grid-3" style="margin-bottom:8px;">
+                  <div class="form-group">
+                    <label for="adminCliPhone">Telefono Principal</label>
+                    <input type="tel" id="adminCliPhone" maxlength="15">
+                  </div>
+                  <div class="form-group">
+                    <label for="adminCliName">Nombre Completo</label>
+                    <input type="text" id="adminCliName" class="uppercase">
+                  </div>
+                  <div class="form-group">
+                    <label for="adminCliAltPhone">Telefono Adicional</label>
+                    <input type="tel" id="adminCliAltPhone" maxlength="15">
+                  </div>
+                </div>
+                <div style="display:flex;gap:8px;margin-bottom:10px;">
+                  <button type="button" id="btnSaveClientAdmin" class="btn btn-primary btn-sm">Guardar Cliente</button>
+                  <button type="button" id="btnCancelClientAdmin" class="btn btn-outline btn-sm hidden">Cancelar
+                    Edicion</button>
+                </div>
+
+
+                <div class="table-responsive">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Telefono</th>
+                        <th>Tel. Adicional</th>
+                        <th>Nombre Completo</th>
+                        <th>Accion</th>
+                      </tr>
+                    </thead>
+                    <tbody id="adminClientsBody"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-header">
+                  <div class="panel-title">Catalogo de Refacciones y Servicios (CRUD)</div>
+                  <input type="text" id="adminPartSearchInput" class="uppercase"
+                    placeholder="Filtrar por clave o descripcion..." style="max-width:260px;">
+                </div>
+
+                <input type="hidden" id="adminPartEditId">
+                <div class="grid-3" style="margin-bottom:8px;">
+                  <div class="form-group">
+                    <label for="adminPartProvCode">Clave Proveedor (Inventario)</label>
+                    <input type="text" id="adminPartProvCode" class="uppercase" placeholder="Ej. MAQVARREG008">
+                  </div>
+                  <div class="form-group">
+                    <label for="adminPartShortCode">Clave Corta / Identificador *</label>
+                    <input type="text" id="adminPartShortCode" class="uppercase" placeholder="Ej. 28115, SER-CS">
+                  </div>
+                  <div class="form-group">
+                    <label for="adminPartDesc">Descripcion *</label>
+                    <input type="text" id="adminPartDesc" class="uppercase"
+                      placeholder="DESCRIPCION DE PIEZA O SERVICIO">
+                  </div>
+                </div>
+
+                <div style="display:flex;gap:8px;margin-bottom:10px;">
+                  <button type="button" id="btnSavePartAdmin" class="btn btn-primary btn-sm">Guardar Refaccion</button>
+                  <button type="button" id="btnCancelPartAdmin" class="btn btn-outline btn-sm hidden">Cancelar
+                    Edicion</button>
+                </div>
+
+                <div class="table-responsive">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Clave Prov.</th>
+                        <th>Clave Corta</th>
+                        <th>Descripcion</th>
+                        <th>Creado</th>
+                        <th>Modificado</th>
+                        <th style="width:125px;text-align:center;">Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody id="adminPartsBody"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-header">
+                  <div class="panel-title">Bitacora y Consulta de Incidencias</div>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <button type="button" id="btnExportIncFilteredCsv" class="btn btn-outline btn-sm">Exportar Filtradas
+                      (CSV)</button>
+                    <button type="button" id="btnExportIncAllPeriodCsv" class="btn btn-success btn-sm">Exportar Todo el
+                      Periodo (CSV)</button>
+                  </div>
+                </div>
+
+                <div class="grid-2" style="margin-bottom:8px;">
+                  <div class="form-group">
+                    <label for="admIncFilterTech">Tecnico</label>
+                    <select id="admIncFilterTech">
+                      <option value="">TODOS LOS TECNICOS</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="admIncFilterType">Tipo de Incidencia</label>
+                    <select id="admIncFilterType">
+                      <option value="">TODOS LOS TIPOS</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="grid-3" style="margin-bottom:10px;">
+                  <div class="form-group">
+                    <label for="admIncDateFrom">Fecha Inicio (Incidencia)</label>
+                    <input type="date" id="admIncDateFrom">
+                  </div>
+                  <div class="form-group">
+                    <label for="admIncDateTo">Fecha Fin (Incidencia)</label>
+                    <input type="date" id="admIncDateTo">
+                  </div>
+                  <div class="form-group" style="justify-content:flex-end;">
+                    <button type="button" id="btnAdmIncClearFilters" class="btn btn-outline w-full">Limpiar
+                      Filtros</button>
+                  </div>
+                </div>
+
+                <div id="admIncSummaryLabel"
+                  style="font-size:12px;font-weight:700;color:var(--primary);margin-bottom:6px;"></div>
+
+                <div class="table-responsive">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Fecha Incidencia</th>
+                        <th>Tecnico</th>
+                        <th>Tipo de Incidencia</th>
+                        <th>Creacion</th>
+                        <th style="width:95px;text-align:center;">Detalle</th>
+                      </tr>
+                    </thead>
+                    <tbody id="admIncTableBody"></tbody>
+                  </table>
+                </div>
+
+                <div id="admIncPagination"
+                  style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12px;">
+                </div>
+
+                <div id="admIncPreviewCard" class="hidden"
+                  style="margin-top:12px;background:#f8fafc;border:1px solid var(--primary);border-radius:5px;padding:12px;">
+                </div>
+              </div>
+
+
+              <div class="panel">
+                <div class="panel-title" style="margin-bottom:10px;">Correccion Administrativa de Ordenes (ODE / ODS)
+                </div>
+                <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:10px;">
+                  <div class="form-group" style="flex:1;margin-bottom:0;">
+                    <label for="adminSearchOrderFolio">Buscar Folio a Corregir (Ej. IXC679)</label>
+                    <input type="text" id="adminSearchOrderFolio" class="uppercase" placeholder="IXC...">
+                  </div>
+                  <button type="button" id="btnAdminLoadOrder" class="btn btn-primary">Cargar Orden</button>
+                </div>
+                <div id="adminOrderEditBox" class="hidden" style="border-top:1px solid var(--border);padding-top:10px;">
+                </div>
+              </div>
+
+              <!-- REPORTE DE PIEZAS -->
+              <div class="panel">
+                <div class="panel-header">
+                  <div class="panel-title">Relacion de Refacciones Solicitadas e Instaladas</div>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <button type="button" id="btnPrintReqReport" class="btn btn-outline btn-sm">Vista Previa /
+                      Imprimir</button>
+                    <button type="button" id="btnExportReqCsv" class="btn btn-success btn-sm">Exportar CSV
+                      (Excel)</button>
+                  </div>
+                </div>
+
+                <div class="grid-3" style="margin-bottom:8px;">
+                  <div class="form-group">
+                    <label for="repReqDateType">Filtrar por Fecha de</label>
+                    <select id="repReqDateType">
+                      <option value="SOLICITUD">FECHA DE SOLICITUD</option>
+                      <option value="SURTIDO">FECHA DE SURTIDO / INSTALADO</option>
+                      <option value="AMBAS">CUALQUIERA (SOLICITUD O SURTIDO)</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="repReqDateFrom">Fecha Inicio</label>
+                    <input type="date" id="repReqDateFrom">
+                  </div>
+                  <div class="form-group">
+                    <label for="repReqDateTo">Fecha Fin</label>
+                    <input type="date" id="repReqDateTo">
+                  </div>
+                </div>
+
+                <div class="grid-3" style="margin-bottom:10px;">
+                  <div class="form-group">
+                    <label for="repReqBrand">Marca del Equipo</label>
+                    <select id="repReqBrand">
+                      <option value="">TODAS LAS MARCAS</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="repReqStatus">Estatus de Refaccion</label>
+                    <select id="repReqStatus">
+                      <option value="">TODAS</option>
+                      <option value="SURTIDA">SURTIDA / INSTALADA</option>
+                      <option value="PENDIENTE">EN ESPERA</option>
+                    </select>
+                  </div>
+                  <div class="form-group" style="justify-content:flex-end;">
+                    <button type="button" id="btnFilterReqReport" class="btn btn-primary w-full">Consultar
+                      Relacion</button>
+                  </div>
+                </div>
+
+                <div id="repReqSummaryBar"
+                  style="font-size:12px;font-weight:700;color:var(--primary);margin-bottom:8px;">
+                </div>
+
+                <div class="table-responsive">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Folio</th>
+                        <th>Codigo</th>
+                        <th>Descripcion</th>
+                        <th style="text-align:center;">Cant.</th>
+                        <th>Estatus</th>
+                        <th>Fecha Solicitud</th>
+                        <th>Fecha Surtido / Inst.</th>
+                      </tr>
+                    </thead>
+                    <tbody id="repReqTableBody"></tbody>
+                  </table>
+                </div>
+              </div>
+
+            </section>
+
+            <!-- VISTA 2: EXPLORADOR DE ODE -->
+            <section id="panelExplorerOde" class="hidden"></section>
+
+            <!-- VISTA 3: EXPLORADOR DE ODS -->
+            <section id="panelExplorerOds" class="hidden"></section>
+
+            <!-- VISTA 4: BITACORA DE INCIDENCIAS -->
+            <section id="panelIncidencias" class="panel hidden">
+              <div class="panel-header">
+                <div class="panel-title">Bitacora de Incidencias del Taller</div>
+              </div>
+              <div id="incidenciasContainer" style="color:var(--muted);font-size:13px;">Modulo listo para configurar.
+              </div>
+            </section>
+          </main>
+        </div>
+      </div>
+
+      <!-- </main>
+        </div> -->
+
+      <!-- =================================================================== -->
+      <!-- DRAWER FLOTANTE: CONSULTA RAPIDA [F2]                               -->
+      <!-- =================================================================== -->
+      <div id="drawerQuickSearch" class="drawer-backdrop hidden">
+        <div class="drawer-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <h3 style="color:var(--primary);font-size:16px;">Consulta Rapida [F2]</h3>
+            <button type="button" id="btnCloseDrawer" class="btn btn-outline btn-sm">Cerrar [ESC]</button>
+          </div>
+          <div class="form-group">
+            <input type="text" id="quickSearchInput" placeholder="Buscar por folio, cliente, telefono o modelo...">
+          </div>
+          <div id="quickFilterChips" class="filter-chips-bar"></div>
+          <div id="quickSearchResults"></div>
+        </div>
+      </div>
+
+      <!-- Popover flotante reutilizable para cambio rapido de estatus en [F2] -->
+      <div id="quickStatusPopover" class="status-popover hidden"></div>
+
+      <!-- =================================================================== -->
+      <!-- MODAL DE EXPEDIENTE Y ENTREGA DE ORDEN (BLOQUE 3 / PRE-BLOQUE 4)    -->
+      <!-- =================================================================== -->
+      <div id="modalOrderDetail" class="modal-backdrop hidden">
+        <div class="modal-box modal-lg">
+          <div
+            style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:8px;margin-bottom:12px;">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <h3 id="detTitle" style="color:var(--primary);font-size:15px;">Expediente de Orden</h3>
+              <span id="detCurrentStatusBadge" class="status-badge"></span>
+            </div>
+            <button type="button" id="btnCloseDetailModal" class="btn btn-outline btn-sm">Cerrar [ESC]</button>
+          </div>
+
+          <div id="detOdeSummary" class="grid-2" style="font-size:12.5px;margin-bottom:10px;"></div>
+          <div id="detOdsSummary" class="panel"
+            style="background:#f8fafc;padding:10px;font-size:12.5px;margin-bottom:10px;"></div>
+
+          <div style="border-top:1px solid var(--border);padding-top:10px;margin-top:10px;">
+            <div class="grid-2" style="align-items:end;">
+              <div class="form-group" style="margin-bottom:0;">
+                <label for="detStatusSelect">Cambiar Estatus de la Orden</label>
+                <select id="detStatusSelect"></select>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+                <button type="button" id="btnDetSaveStatus" class="btn btn-primary btn-sm">Guardar Estatus</button>
+                <button type="button" id="btnDetQuickDeliver" class="btn btn-success btn-sm">Marcar ENTREGADO</button>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap;">
+              <button type="button" id="btnDetPrintOde" class="btn btn-outline btn-sm">Vista Previa ODE</button>
+              <button type="button" id="btnDetPrintOds" class="btn btn-accent btn-sm">Vista Previa ODS</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- MODAL OCULTO: DIAGNOSTICO Y PRORROGA DE LICENCIA                    -->
+      <!-- =================================================================== -->
+      <!-- MODAL DE AUTORIZACION SUPERUSUARIO (ADMINISTRACION) -->
+
+      <div id="modalSuAuth" class="modal-backdrop hidden">
+        <div class="modal-box" style="max-width:360px;">
+          <div class="panel-header" style="margin-bottom:10px;">
+            <div class="panel-title">Administracion</div>
+            <button type="button" id="btnCloseSuAuth" class="btn btn-outline btn-sm" style="padding:2px 8px;">X</button>
+          </div>
+          <div class="form-group">
+            <label for="suAuthPassword">Clave de acceso</label>
+            <input type="password" id="suAuthPassword" placeholder="••••••••" autocomplete="current-password">
+          </div>
+          <button type="button" id="btnConfirmSuAuth" class="btn btn-primary w-full"
+            style="margin-top:6px;">Continuar</button>
+        </div>
+      </div>
+
+      <div id="modalLicenseSecret" class="modal-backdrop hidden">
+        <div class="modal-box" style="max-width:380px;">
+          <div class="panel-header" style="margin-bottom:10px;">
+            <div class="panel-title">Control de Vigencia</div>
+            <button type="button" id="btnCloseSecretModal" class="btn btn-outline btn-sm"
+              style="padding:2px 8px;">X</button>
+          </div>
+          <div id="secretLicenseInfo" class="alert alert-info" style="font-size:12px;line-height:1.45;"></div>
+          <div class="form-group">
+            <label for="renewMasterPass">Clave de acceso</label>
+            <input type="password" id="renewMasterPass" placeholder="••••••••" autocomplete="current-password">
+          </div>
+          <div class="form-group">
+            <label for="renewDays">Extender periodo (dias)</label>
+            <input type="number" id="renewDays" min="1" max="60" value="30">
+          </div>
+          <button type="button" id="btnRenewLicense" class="btn btn-primary w-full"
+            style="margin-top:6px;">Aplicar</button>
+        </div>
+      </div>
+
+    </div>
+
+    <script src="js/crypto.js"></script>
+    <script src="js/storage.js"></script>
+    <script src="js/state.js"></script>
+    <script src="js/documents.js"></script>
+    <script src="js/ods.js"></script>
+    <script src="js/requisiciones.js"></script>
+    <script src="js/explorers.js"></script>
+    <script src="js/incidencias.js"></script>
+    <script src="js/app.js"></script>
+
+</body>
+
+</html>
