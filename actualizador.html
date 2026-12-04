@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SGOS-LOBUS | Actualizador de Sistema</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .card {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      width: 100%;
+      max-width: 520px;
+      padding: 24px;
+      box-shadow: 0 8px 24px rgba(15,23,42,0.1);
+    }
+    h1 { font-size: 18px; color: #0f294a; margin-bottom: 4px; }
+    .sub { font-size: 12.5px; color: #475569; margin-bottom: 16px; }
+    .fg { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+    label { font-size: 11.5px; font-weight: 700; color: #475569; text-transform: uppercase; }
+    input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 13px;
+    }
+    .status-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .btn {
+      width: 100%;
+      padding: 10px 14px;
+      border: none;
+      border-radius: 6px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 10px;
+      transition: background 0.15s;
+    }
+    .btn-primary { background: #0f294a; color: #fff; }
+    .btn-primary:hover { background: #1e3a8a; }
+    .btn-success { background: #16a34a; color: #fff; }
+    .btn-success:hover { background: #15803d; }
+    .btn:disabled { background: #94a3b8; cursor: not-allowed; }
+    .log {
+      background: #0f172a;
+      color: #e2e8f0;
+      font-family: Consolas, monospace;
+      font-size: 11.5px;
+      padding: 10px;
+      border-radius: 6px;
+      height: 150px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Actualizador SGOS-LOBUS</h1>
+    <p class="sub">Descarga e instala mejoras o correcciones desde GitHub sin tocar la base de datos.</p>
+
+    <div class="fg">
+      <label>Repositorio GitHub (usuario/repo)</label>
+      <input type="text" id="inpRepo" value="articBundy/sgos-lobus">
+    </div>
+
+    <div class="status-box">
+      <span id="lblLocalVer">Versión local: v1.0.0</span>
+      <span id="lblFolder">Carpeta: No seleccionada</span>
+    </div>
+
+    <button id="btnPick" class="btn btn-primary">1. Seleccionar Carpeta C:\SGOS-LOBUS</button>
+    <button id="btnRun" class="btn btn-success" disabled>2. Descargar y Actualizar Código</button>
+
+    <div id="logBox" class="log">Esperando selección de carpeta local...</div>
+  </div>
+
+  <script>
+    (() => {
+      const DEFAULT_REPO = 'articBundy/sgos-lobus';
+      const BRANCH = 'main';
+      let _appDirHandle = null;
+
+      const inpRepo = document.getElementById('inpRepo');
+      const lblLocalVer = document.getElementById('lblLocalVer');
+      const lblFolder = document.getElementById('lblFolder');
+      const btnPick = document.getElementById('btnPick');
+      const btnRun = document.getElementById('btnRun');
+      const logBox = document.getElementById('logBox');
+
+      inpRepo.value = DEFAULT_REPO;
+      const savedVer = localStorage.getItem('sgos_app_version');
+      if (savedVer) lblLocalVer.textContent = 'Versión local instalada: v' + savedVer;
+
+      function log(msg) {
+        const time = new Date().toLocaleTimeString();
+        logBox.textContent += `\n[${time}] ${msg}`;
+        logBox.scrollTop = logBox.scrollHeight;
+      }
+
+      async function writeRelativeFile(rootHandle, relPath, content) {
+        const parts = relPath.split('/').filter(Boolean);
+        let dir = rootHandle;
+        for (let i = 0; i < parts.length - 1; i++) {
+          dir = await dir.getDirectoryHandle(parts[i], { create: true });
+        }
+        const fileHandle = await dir.getFileHandle(parts[parts.length - 1], { create: true });
+        const writable = await fileHandle.createWritable();
+        await writable.write(content);
+        await writable.close();
+      }
+
+      btnPick.onclick = async () => {
+        try {
+          _appDirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+          lblFolder.textContent = 'Carpeta: ' + _appDirHandle.name;
+          btnRun.disabled = false;
+          log('Carpeta seleccionada: ' + _appDirHandle.name);
+        } catch (err) {
+          log('Selección cancelada o bloqueada: ' + err.message);
+        }
+      };
+
+      btnRun.onclick = async () => {
+        const repo = inpRepo.value.trim();
+        if (!repo || !_appDirHandle) return;
+
+        btnRun.disabled = true;
+        log('Consultando manifest.json en GitHub...');
+
+        try {
+          const baseUrl = `https://githubusercontent.com{repo}/${BRANCH}`;
+          const resMan = await fetch(`${baseUrl}/manifest.json?t=${Date.now()}`);
+          if (!resMan.ok) throw new Error('No se encontró manifest.json en el repositorio (' + resMan.status + ')');
+
+          const manifest = await resMan.json();
+          log(`Versión encontrada: v${manifest.version} (${manifest.notes || 'Sin notas'})`);
+
+          const downloaded = [];
+          for (const filePath of manifest.files) {
+            log('Descargando: ' + filePath + '...');
+            const resFile = await fetch(`${baseUrl}/${filePath}?t=${Date.now()}`);
+            if (!resFile.ok) throw new Error(`Error al descargar ${filePath} (${resFile.status})`);
+            const text = await resFile.text();
+            if (!text || text.trim().startsWith('<!DOCTYPE') && filePath !== 'index.html') {
+              throw new Error(`Contenido inválido recibido para ${filePath}`);
+            }
+            downloaded.push({ path: filePath, text });
+          }
+
+          for (const item of downloaded) {
+            await writeRelativeFile(_appDirHandle, item.path, item.text);
+            log('Actualizado: ' + item.path);
+          }
+
+          await writeRelativeFile(_appDirHandle, 'manifest.json', JSON.stringify(manifest, null, 2));
+          try {
+            localStorage.setItem('sgos_app_version', manifest.version);
+          } catch (_) {}
+          lblLocalVer.textContent = 'Versión local instalada: v' + manifest.version;
+          log('ACTUALIZACIÓN COMPLETADA EXITOSAMENTE. Recargue SGOS-LOBUS (Ctrl + Shift + R).');
+        } catch (err) {
+          log('ERROR: ' + err.message);
+        } finally {
+          btnRun.disabled = false;
+        }
+      };
+    })();
+  </script>
+</body>
+</html>

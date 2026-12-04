@@ -1,0 +1,19 @@
+{
+  "version": "1.0.0",
+  "updated_at": "2026-12-04",
+  "notes": "Version inicial completa SGOS-LOBUS",
+  "files": [
+    "index.html",
+    "css/app.css",
+    "css/print.css",
+    "js/crypto.js",
+    "js/storage.js",
+    "js/state.js",
+    "js/documents.js",
+    "js/ods.js",
+    "js/requisiciones.js",
+    "js/explorers.js",
+    "js/incidencias.js",
+    "js/app.js"
+  ]
+}
