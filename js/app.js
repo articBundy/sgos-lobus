@@ -1171,10 +1171,12 @@
       '<div class="form-group"><label>Descripcion</label><input type="text" id="admEditDesc" class="uppercase" value="' + escapeHtml(order.ode.descripcion) + '"></div>' +
       '</div>' +
       '<div class="form-group"><label>Falla Reportada</label><input type="text" id="admEditFalla" class="uppercase" value="' + escapeHtml(order.ode.falla_reportada) + '"></div>' +
-      '<div style="display:flex;gap:8px;justify-content:flex-end;">' +
-      (order.ods ? '<button type="button" id="btnAdmDeleteOds" class="btn btn-danger btn-sm">Borrar ODS</button>' : '') +
+      '<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">' +
+      '<button type="button" id="btnAdmDeleteOde" class="btn btn-danger btn-sm">Eliminar ODE</button>' +
+      (order.ods ? '<button type="button" id="btnAdmDeleteOds" class="btn btn-outline btn-sm" style="border-color:#dc2626;color:#dc2626;">Borrar Solo ODS</button>' : '') +
       '<button type="button" id="btnAdmSaveOde" class="btn btn-primary btn-sm">Guardar Cambios ODE</button>' +
       '</div>';
+
 
     $('btnAdmSaveOde').onclick = async function () {
       try {
@@ -1235,6 +1237,27 @@
         }
       };
     }
+    const btnDelOde = $('btnAdmDeleteOde');
+    if (btnDelOde) {
+      btnDelOde.onclick = async function () {
+        const msg =
+          '¿ELIMINAR PERMANENTEMENTE LA ORDEN ' + order.folio + ' (' + order.ode.nombre_cliente + ')?\n\n' +
+          'Esta accion borrara la ODE' + (order.ods ? ', su ODS' : '') + ' y sus requisiciones asociadas. No se puede deshacer.';
+        if (!confirm(msg)) return;
+
+        try {
+          await State.deleteOrderODE(order.folio);
+          $('adminSearchOrderFolio').value = '';
+          box.innerHTML = '';
+          box.classList.add('hidden');
+          refreshPassiveViews();
+          showToast('Orden ' + order.folio + ' eliminada permanentemente.');
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      };
+    }
+
   }
 
   function bindClick(id, handler) {

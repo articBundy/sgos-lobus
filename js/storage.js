@@ -282,10 +282,47 @@
     }
   }
 
-  async function atomicTransaction(mutatorFn) {
+  function setGlobalBusyOverlay(isBusy, message) {
+    let overlay = document.getElementById('sgosGlobalBusyOverlay');
+    if (!overlay && document.body) {
+      overlay = document.createElement('div');
+      overlay.id = 'sgosGlobalBusyOverlay';
+      overlay.style.cssText =
+        'position:fixed;inset:0;z-index:999999;background:rgba(15,23,42,0.55);' +
+        'backdrop-filter:blur(1.5px);display:none;align-items:center;justify-content:center;padding:16px;';
+      overlay.innerHTML =
+        '<div style="background:#ffffff;border:2px solid #0f294a;border-radius:8px;padding:18px 24px;' +
+        'box-shadow:0 12px 32px rgba(15,23,42,0.35);text-align:center;max-width:360px;width:100%;">' +
+        '<div style="width:28px;height:28px;border:3px solid #cbd5e1;border-top-color:#0f294a;' +
+        'border-radius:50%;margin:0 auto 10px;animation:sgosSpin 0.75s linear infinite;"></div>' +
+        '<div id="sgosBusyTitle" style="font-weight:800;font-size:13.5px;color:#0f294a;margin-bottom:4px;">PROCESANDO EN RED...</div>' +
+        '<div style="font-size:12px;color:#475569;">No cierre ni presione botones hasta finalizar.</div>' +
+        '</div>' +
+        '<style>@keyframes sgosSpin{to{transform:rotate(360deg)}}</style>';
+      document.body.appendChild(overlay);
+    }
+    if (!overlay) return;
+    if (isBusy) {
+      const titleEl = document.getElementById('sgosBusyTitle');
+      if (titleEl && message) titleEl.textContent = message;
+      if (document.activeElement && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
+      overlay.style.display = 'flex';
+    } else {
+      overlay.style.display = 'none';
+    }
+  }
+
+  async function atomicTransaction(mutatorFn, busyLabel) {
     if (!_dirHandle) throw new Error('Sin conexion a carpeta compartida.');
+    if (_isWriting) {
+      throw new Error('Operacion en curso. Espere a que termine el guardado actual.');
+    }
+
     const files = getFilenames();
     _isWriting = true;
+    setGlobalBusyOverlay(true, busyLabel || 'GUARDANDO CAMBIOS EN RED...');
 
     try {
       await acquireLock();
@@ -316,8 +353,10 @@
     } finally {
       await releaseLock();
       _isWriting = false;
+      setGlobalBusyOverlay(false);
     }
   }
+
 
   function startSyncPolling(onExternalChange, onLicenseExpired) {
     stopSyncPolling();

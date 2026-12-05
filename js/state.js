@@ -397,6 +397,23 @@
     return createdOrder;
   }
 
+  async function deleteOrderODE(folio) {
+    const targetFolio = String(folio || '').toUpperCase().trim();
+    if (!targetFolio) throw new Error('Folio invalido.');
+
+    const updatedDb = await global.SIGOS.Storage.atomicTransaction((freshDb) => {
+      validateClockIntegrity(freshDb);
+      if (!freshDb.orders || !freshDb.orders[targetFolio]) {
+        throw new Error('La orden ' + targetFolio + ' ya no existe.');
+      }
+      delete freshDb.orders[targetFolio];
+      touchMeta(freshDb);
+      return freshDb;
+    }, 'ELIMINANDO ORDEN ' + targetFolio + '...');
+
+    rebuildIndexes(updatedDb);
+  }
+
   async function saveODS(folio, odsInput) {
     const targetFolio = String(folio).toUpperCase().trim();
 
@@ -908,6 +925,7 @@
     searchParts,
     createODE: createOrderODE,
     createOrderODE: createOrderODE,
+    deleteOrderODE,
     saveODS,
     saveRequisiciones,
     updateOrderStatus,
