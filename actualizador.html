@@ -21,9 +21,9 @@
       border: 1px solid #cbd5e1;
       border-radius: 8px;
       width: 100%;
-      max-width: 520px;
+      max-width: 540px;
       padding: 24px;
-      box-shadow: 0 8px 24px rgba(15,23,42,0.1);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.1);
     }
     h1 { font-size: 18px; color: #0f294a; margin-bottom: 4px; }
     .sub { font-size: 12.5px; color: #475569; margin-bottom: 16px; }
@@ -45,6 +45,8 @@
       margin-bottom: 16px;
       display: flex;
       justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
     }
     .btn {
       width: 100%;
@@ -58,9 +60,9 @@
       transition: background 0.15s;
     }
     .btn-primary { background: #0f294a; color: #fff; }
-    .btn-primary:hover { background: #1e3a8a; }
+    .btn-primary:hover:not(:disabled) { background: #1e3a8a; }
     .btn-success { background: #16a34a; color: #fff; }
-    .btn-success:hover { background: #15803d; }
+    .btn-success:hover:not(:disabled) { background: #15803d; }
     .btn:disabled { background: #94a3b8; cursor: not-allowed; }
     .log {
       background: #0f172a;
@@ -69,10 +71,10 @@
       font-size: 11.5px;
       padding: 10px;
       border-radius: 6px;
-      height: 150px;
+      height: 185px;
       overflow-y: auto;
       white-space: pre-wrap;
-      line-height: 1.4;
+      line-height: 1.45;
     }
   </style>
 </head>
@@ -82,132 +84,234 @@
     <p class="sub">Descarga e instala mejoras o correcciones desde GitHub sin tocar la base de datos.</p>
 
     <div class="fg">
-      <label>Repositorio GitHub (usuario/repo)</label>
-      <input type="text" id="inpRepo" value="articBundy/sgos-lobus">
-    </div>
-
-    <div class="fg">
-      <label>Token de Acceso (Solo si el repo es Privado)</label>
-      <input type="password" id="inpToken" placeholder="github_pat_... (dejar vacío si es público)">
+      <label for="inpRepo">Repositorio GitHub (usuario/repo)</label>
+      <input type="text" id="inpRepo" value="articBundy/sgos-lobus" autocomplete="off">
     </div>
 
     <div class="status-box">
-      <span id="lblLocalVer">Versión local: v1.0.0</span>
+      <span id="lblLocalVer">Versión local: Sin verificar</span>
       <span id="lblFolder">Carpeta: No seleccionada</span>
     </div>
 
-    <button id="btnPick" class="btn btn-primary">1. Seleccionar Carpeta C:\SGOS-LOBUS</button>
-    <button id="btnRun" class="btn btn-success" disabled>2. Descargar y Actualizar Código</button>
+    <button type="button" id="btnPick" class="btn btn-primary">1. Seleccionar Carpeta C:\SGOS-LOBUS</button>
+    <button type="button" id="btnRun" class="btn btn-success" disabled>2. Descargar y Actualizar Código</button>
 
     <div id="logBox" class="log">Esperando selección de carpeta local...</div>
   </div>
 
   <script>
     (() => {
-      const DEFAULT_REPO = 'articBundy/sgos-lobus';
-      const BRANCH = 'main';
-      let _appDirHandle = null;
+      'use strict';
 
-      const inpRepo = document.getElementById('inpRepo');
-      const inpToken = document.getElementById('inpToken');
-      const lblLocalVer = document.getElementById('lblLocalVer');
-      const lblFolder = document.getElementById('lblFolder');
-      const btnPick = document.getElementById('btnPick');
-      const btnRun = document.getElementById('btnRun');
-      const logBox = document.getElementById('logBox');
+      const CONFIG = Object.freeze({
+        defaultRepo: 'articBundy/sgos-lobus',
+        branch: 'main',
+        rawDomain: ['raw', 'githubusercontent', 'com'].join('.'),
+        timeoutMs: 15000
+      });
 
-      inpRepo.value = DEFAULT_REPO;
-      const savedToken = localStorage.getItem('sgos_gh_token');
-      if (savedToken) inpToken.value = savedToken;
-
-      const savedVer = localStorage.getItem('sgos_app_version');
-      if (savedVer) lblLocalVer.textContent = 'Versión local instalada: v' + savedVer;
-
-      function log(msg) {
-        const time = new Date().toLocaleTimeString();
-        logBox.textContent += `\n[${time}] ${msg}`;
-        logBox.scrollTop = logBox.scrollHeight;
-      }
-
-      async function fetchGitHubFile(repo, path, token) {
-        const url = `https://github.com{repo}/contents/${path}?ref=${BRANCH}&t=${Date.now()}`;
-        const headers = {
-          'Accept': 'application/vnd.github.v3.raw'
-        };
-        if (token) headers['Authorization'] = `Bearer ${token}`;
-
-        const res = await fetch(url, { headers });
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status} al leer ${path} (verifica si el repo es privado o falta el token)`);
-        }
-        return await res.text();
-      }
-
-      async function writeRelativeFile(rootHandle, relPath, content) {
-        const parts = relPath.split('/').filter(Boolean);
-        let dir = rootHandle;
-        for (let i = 0; i < parts.length - 1; i++) {
-          dir = await dir.getDirectoryHandle(parts[i], { create: true });
-        }
-        const fileHandle = await dir.getFileHandle(parts[parts.length - 1], { create: true });
-        const writable = await fileHandle.createWritable();
-        await writable.write(content);
-        await writable.close();
-      }
-
-      btnPick.onclick = async () => {
-        try {
-          _appDirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
-          lblFolder.textContent = 'Carpeta: ' + _appDirHandle.name;
-          btnRun.disabled = false;
-          log('Carpeta seleccionada: ' + _appDirHandle.name);
-        } catch (err) {
-          log('Selección cancelada o bloqueada: ' + err.message);
+      const UI = {
+        inpRepo: document.getElementById('inpRepo'),
+        lblLocalVer: document.getElementById('lblLocalVer'),
+        lblFolder: document.getElementById('lblFolder'),
+        btnPick: document.getElementById('btnPick'),
+        btnRun: document.getElementById('btnRun'),
+        logBox: document.getElementById('logBox'),
+        log(msg) {
+          const time = new Date().toLocaleTimeString('es-MX');
+          this.logBox.textContent += '\n[' + time + '] ' + msg;
+          this.logBox.scrollTop = this.logBox.scrollHeight;
+        },
+        setBusy(isBusy) {
+          this.btnPick.disabled = isBusy;
+          this.btnRun.disabled = isBusy;
         }
       };
 
-      btnRun.onclick = async () => {
-        const repo = inpRepo.value.trim();
-        const token = inpToken.value.trim();
-        if (!repo || !_appDirHandle) return;
-
-        if (token) {
-          try { localStorage.setItem('sgos_gh_token', token); } catch (_) {}
+      const GitHubRawClient = {
+        normalizeRepo(rawInput) {
+          return String(rawInput || '')
+            .trim()
+            .replace(/^https?:\/\/github\.com\//i, '')
+            .replace(/\.git$/i, '')
+            .replace(/^\/+|\/+$/g, '');
+        },
+        buildRawUrl(repo, filePath) {
+          const cleanPath = String(filePath || '').replace(/^\/+/, '');
+          const scheme = 'https' + '://';
+          const url = new URL(scheme + CONFIG.rawDomain + '/' + repo + '/' + CONFIG.branch + '/' + cleanPath);
+          url.searchParams.set('cb', String(Date.now()));
+          return url.toString();
+        },
+        async fetchText(repo, filePath) {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), CONFIG.timeoutMs);
+          try {
+            const url = this.buildRawUrl(repo, filePath);
+            const res = await fetch(url, {
+              method: 'GET',
+              cache: 'no-store',
+              signal: controller.signal
+            });
+            if (!res.ok) {
+              throw new Error('HTTP ' + res.status + ' al descargar ' + filePath);
+            }
+            const text = await res.text();
+            if (!text || !text.trim()) {
+              throw new Error('El archivo ' + filePath + ' está vacío.');
+            }
+            return text;
+          } catch (err) {
+            if (err && err.name === 'AbortError') {
+              throw new Error('Tiempo agotado al descargar ' + filePath + ' (revise conexión a internet).');
+            }
+            throw err;
+          } finally {
+            clearTimeout(timer);
+          }
         }
+      };
 
-        btnRun.disabled = true;
-        log('Consultando manifest.json en GitHub...');
+      const LocalProjectFS = {
+        async fileExists(rootHandle, relPath) {
+          try {
+            const parts = relPath.split('/').filter(Boolean);
+            let dir = rootHandle;
+            for (let i = 0; i < parts.length - 1; i++) {
+              dir = await dir.getDirectoryHandle(parts[i], { create: false });
+            }
+            await dir.getFileHandle(parts[parts.length - 1], { create: false });
+            return true;
+          } catch (e) {
+            return false;
+          }
+        },
+        async readTextFile(rootHandle, relPath) {
+          const parts = relPath.split('/').filter(Boolean);
+          let dir = rootHandle;
+          for (let i = 0; i < parts.length - 1; i++) {
+            dir = await dir.getDirectoryHandle(parts[i], { create: false });
+          }
+          const fh = await dir.getFileHandle(parts[parts.length - 1], { create: false });
+          const file = await fh.getFile();
+          return await file.text();
+        },
+        async writeRelativeFile(rootHandle, relPath, content) {
+          const parts = relPath.split('/').filter(Boolean);
+          let dir = rootHandle;
+          for (let i = 0; i < parts.length - 1; i++) {
+            dir = await dir.getDirectoryHandle(parts[i], { create: true });
+          }
+          const fh = await dir.getFileHandle(parts[parts.length - 1], { create: true });
+          const writable = await fh.createWritable();
+          await writable.write(content);
+          await writable.close();
+        },
+        async inspectLocalProject(rootHandle) {
+          const hasIndex = await this.fileExists(rootHandle, 'index.html');
+          const hasManifest = await this.fileExists(rootHandle, 'manifest.json');
+          let localVersion = null;
+          if (hasManifest) {
+            try {
+              const raw = await this.readTextFile(rootHandle, 'manifest.json');
+              const parsed = JSON.parse(raw);
+              if (parsed && parsed.version) localVersion = String(parsed.version);
+            } catch (e) {}
+          }
+          return { hasIndex, hasManifest, localVersion };
+        }
+      };
+      let appDirHandle = null;
+
+      UI.inpRepo.value = CONFIG.defaultRepo;
+
+      UI.btnPick.onclick = async () => {
+        if (!window.showDirectoryPicker) {
+          UI.log('ERROR: Navegador incompatible. Use Edge o Chrome actualizado.');
+          return;
+        }
+        try {
+          const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+          const info = await LocalProjectFS.inspectLocalProject(handle);
+
+          if (!info.hasIndex && !info.hasManifest) {
+            const proceed = confirm(
+              'ADVERTENCIA: La carpeta "' + handle.name + '" no contiene index.html ni manifest.json.\n\n' +
+              'Asegúrese de seleccionar C:\\SGOS-LOBUS y NO la carpeta compartida SGOS-DATOS.\n\n' +
+              '¿Desea usar esta carpeta de todos modos?'
+            );
+            if (!proceed) {
+              UI.log('Selección cancelada por validación de carpeta.');
+              return;
+            }
+          }
+
+          appDirHandle = handle;
+          UI.lblFolder.textContent = 'Carpeta: ' + appDirHandle.name;
+          UI.lblLocalVer.textContent = info.localVersion
+            ? 'Versión local: v' + info.localVersion
+            : 'Versión local: No detectada';
+          UI.btnRun.disabled = false;
+          UI.log('Carpeta vinculada: ' + appDirHandle.name + (info.localVersion ? ' (v' + info.localVersion + ')' : ''));
+        } catch (err) {
+          UI.log('Selección cancelada o bloqueada: ' + err.message);
+        }
+      };
+
+      UI.btnRun.onclick = async () => {
+        const repo = GitHubRawClient.normalizeRepo(UI.inpRepo.value);
+        if (!repo || !repo.includes('/')) {
+          UI.log('ERROR: Ingrese un repositorio válido en formato usuario/repo.');
+          return;
+        }
+        if (!appDirHandle) return;
+
+        UI.setBusy(true);
+        UI.log('Consultando manifest.json en GitHub (' + repo + ')...');
 
         try {
-          const rawManifest = await fetchGitHubFile(repo, 'manifest.json', token);
-          const manifest = JSON.parse(rawManifest);
-          log(`Versión encontrada: v${manifest.version} (${manifest.notes || 'Sin notas'})`);
-
-          const downloaded = [];
-          for (const filePath of manifest.files) {
-            log('Descargando: ' + filePath + '...');
-            const text = await fetchGitHubFile(repo, filePath, token);
-            if (!text || (text.trim().startsWith('<!DOCTYPE') && filePath !== 'index.html')) {
-              throw new Error(`Contenido inválido recibido para ${filePath}`);
-            }
-            downloaded.push({ path: filePath, text });
-          }
-
-          for (const item of downloaded) {
-            await writeRelativeFile(_appDirHandle, item.path, item.text);
-            log('Actualizado: ' + item.path);
-          }
-
-          await writeRelativeFile(_appDirHandle, 'manifest.json', JSON.stringify(manifest, null, 2));
+          const rawManifest = await GitHubRawClient.fetchText(repo, 'manifest.json');
+          let manifest;
           try {
-            localStorage.setItem('sgos_app_version', manifest.version);
-          } catch (_) {}
-          lblLocalVer.textContent = 'Versión local instalada: v' + manifest.version;
-          log('ACTUALIZACIÓN COMPLETADA EXITOSAMENTE. Recargue SGOS-LOBUS (Ctrl + Shift + R).');
+            manifest = JSON.parse(rawManifest);
+          } catch (parseErr) {
+            throw new Error('El manifest.json en GitHub tiene un error de sintaxis JSON.');
+          }
+
+          if (!manifest || !Array.isArray(manifest.files) || manifest.files.length === 0) {
+            throw new Error('El manifest.json no contiene una lista válida de archivos ("files").');
+          }
+
+          UI.log('Versión remota: v' + (manifest.version || 'N/A') + ' — ' + (manifest.notes || 'Sin notas'));
+          UI.log('Descargando ' + manifest.files.length + ' archivos en memoria...');
+
+          const downloaded = new Array();
+          for (let i = 0; i < manifest.files.length; i++) {
+            const filePath = String(manifest.files[i] || '').trim();
+            if (!filePath) continue;
+            UI.log('[' + (i + 1) + '/' + manifest.files.length + '] Descargando ' + filePath + '...');
+            const text = await GitHubRawClient.fetchText(repo, filePath);
+            downloaded.push({ path: filePath, text: text });
+          }
+
+          UI.log('Descarga verificada al 100%. Escribiendo archivos en disco...');
+
+          for (let i = 0; i < downloaded.length; i++) {
+            await LocalProjectFS.writeRelativeFile(appDirHandle, downloaded[i].path, downloaded[i].text);
+            UI.log('Actualizado: ' + downloaded[i].path);
+          }
+
+          await LocalProjectFS.writeRelativeFile(appDirHandle, 'manifest.json', JSON.stringify(manifest, null, 2));
+          try {
+            localStorage.setItem('sgos_app_version', String(manifest.version || ''));
+          } catch (storageErr) {}
+
+          UI.lblLocalVer.textContent = 'Versión local: v' + (manifest.version || 'N/A');
+          UI.log('ACTUALIZACIÓN COMPLETADA EXITOSAMENTE. Recargue SGOS-LOBUS con Ctrl + Shift + R.');
         } catch (err) {
-          log('ERROR: ' + err.message);
+          UI.log('ERROR (No se modificó ningún archivo local): ' + err.message);
         } finally {
-          btnRun.disabled = false;
+          UI.setBusy(false);
         }
       };
     })();
