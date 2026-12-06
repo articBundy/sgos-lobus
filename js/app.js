@@ -36,6 +36,49 @@
   const SVG_ICON_STATUS = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>';
 
   function $(id) { return document.getElementById(id); }
+  const APP_FALLBACK_META = Object.freeze({
+    version: '1.0.2',
+    updated_at: '2026-12-06',
+    notes: 'Agrega indicador discreto de version en interfaz'
+  });
+
+  async function renderAppVersionBadge() {
+    let meta = Object.assign({}, APP_FALLBACK_META);
+
+    try {
+      const savedVer = localStorage.getItem('sgos_app_version');
+      if (savedVer) meta.version = savedVer;
+    } catch (_) { }
+
+    try {
+      const res = await fetch('manifest.json?cb=' + Date.now(), { cache: 'no-store' });
+      if (res.ok) {
+        const remote = await res.json();
+        if (remote && remote.version) {
+          meta.version = String(remote.version);
+          meta.updated_at = remote.updated_at || meta.updated_at;
+          meta.notes = remote.notes || meta.notes;
+        }
+      }
+    } catch (_) { }
+
+    const stationId = (Storage && Storage.getStationId) ? Storage.getStationId() : '';
+    const shortLabel = 'v' + meta.version;
+    const tooltipLines = [
+      'SGOS-LOBUS ' + shortLabel,
+      'Actualizado: ' + (meta.updated_at || '-'),
+      'Cambios: ' + (meta.notes || 'Sin notas'),
+      stationId ? ('Estación: ' + stationId) : ''
+    ].filter(Boolean).join('\n');
+
+    ['lblAppVersionAuth', 'lblAppVersionTop'].forEach(function (id) {
+      const el = $(id);
+      if (!el) return;
+      el.textContent = shortLabel;
+      el.title = tooltipLines;
+    });
+  }
+
 
   function showToast(msg, isError = false) {
     const el = $('globalToast');
@@ -1266,6 +1309,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', async function () {
+    renderAppVersionBadge();
     try {
       const savedStation = localStorage.getItem('sgos_station');
       if (savedStation && $('stationProfileSelect')) $('stationProfileSelect').value = savedStation;
