@@ -233,9 +233,34 @@
     return _ordersMap.get(String(folio || '').toUpperCase().trim()) || null;
   }
 
-  function getAllOrdersSorted() {
-    return Array.from(_ordersMap.values()).sort((a, b) => b.created_at - a.created_at);
+  function extractFolioParts(folio) {
+    const clean = String(folio || '').toUpperCase().trim();
+    const match = clean.match(/^([A-Z]*?)(\d+)$/);
+    if (!match) {
+      return { prefix: clean, num: 0 };
+    }
+    return {
+      prefix: match[1] || '',
+      num: parseInt(match[2], 10) || 0
+    };
   }
+
+  function compareOrdersByFolioDesc(a, b) {
+    const fa = extractFolioParts(a && a.folio);
+    const fb = extractFolioParts(b && b.folio);
+    if (fb.num !== fa.num) {
+      return fb.num - fa.num;
+    }
+    if (fa.prefix !== fb.prefix) {
+      return fa.prefix.localeCompare(fb.prefix);
+    }
+    return (Number(b && b.created_at) || 0) - (Number(a && a.created_at) || 0);
+  }
+
+  function getAllOrdersSorted() {
+    return Array.from(_ordersMap.values()).sort(compareOrdersByFolioDesc);
+  }
+
 
   function searchOrdersFast(term) {
     const q = String(term || '').toLowerCase().trim();
@@ -479,8 +504,11 @@
       }
 
       if (odsInput.nextStatus && ORDER_STATUSES.includes(odsInput.nextStatus)) {
-        if (odsInput.nextStatus === 'ENTREGADO' && !order.delivered_at) {
-          order.delivered_at = now;
+        if (odsInput.nextStatus === 'ENTREGADO' && order.status !== 'ENTREGADO') {
+          throw new Error('No se puede marcar ENTREGADO directamente desde el editor de ODS.');
+        }
+        if (odsInput.nextStatus === 'REPARADO' && !order.repaired_at) {
+          order.repaired_at = now;
         }
         order.status = odsInput.nextStatus;
       }

@@ -97,11 +97,12 @@
               <input type="text" id="incTypeInput" list="incTypesDatalist" class="uppercase" autocomplete="off" required placeholder="Ej. PERMISO JUSTIFICADO, HORAS EXTRAS">
               <datalist id="incTypesDatalist"></datalist>
 
-              <div id="incTypeQuickPopover" class="client-popover hidden" style="width:min(340px,92vw);">
+            <div id="incTypeQuickPopover" class="client-popover hidden" style="width:min(340px,92vw);">
                 <div class="client-popover-header">
                   <span>Registrar Tipo de Incidencia Nueva</span>
-                  <button type="button" id="btnCloseIncTypePop" class="btn btn-outline btn-sm" style="padding:1px 6px;">X</button>
+                  <button type="button" id="btnCloseIncTypePop" tabindex="-1" class="btn btn-outline btn-sm" style="padding:1px 6px;">X</button>
                 </div>
+
                 <div class="form-group">
                   <label for="popIncTypeName">Descripcion de la Incidencia *</label>
                   <input type="text" id="popIncTypeName" class="uppercase" placeholder="EJ. INCAPACIDAD MEDICA">
@@ -166,7 +167,26 @@
             $('incTypeQuickPopover').classList.add('hidden');
         };
 
+        $('popIncTypeName').addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                e.stopPropagation();
+                $('btnApplyIncTypePop').click();
+            }
+        });
+
+        document.addEventListener('mousedown', function (e) {
+            const pop = $('incTypeQuickPopover');
+            if (pop && !pop.classList.contains('hidden')) {
+                if (!pop.contains(e.target) && e.target !== $('incTypeInput')) {
+                    _dismissedNewIncType = up($('incTypeInput').value).trim();
+                    pop.classList.add('hidden');
+                }
+            }
+        });
+
         $('btnApplyIncTypePop').onclick = async function () {
+
             const name = up($('popIncTypeName').value).trim();
             if (!name) {
                 notify('INGRESE EL NOMBRE DEL TIPO DE INCIDENCIA.', true);

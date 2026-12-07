@@ -1,7 +1,9 @@
 {
-  "version": "1.0.2",
+  "name": "SGOS-LOBUS - Gestión de Servicio Técnico",
+  "short_name": "SGOS-LOBUS",
+  "version": "1.0.4",
   "updated_at": "2026-12-06",
-  "notes": "Agrega indicador discreto de version y tooltip informativo en interfaz",
+  "notes": "Reorganiza panel de Administracion en 5 pestanas y alinea enlaces DOM de catalogos",
   "files": [
     "actualizador.html",
     "index.html",

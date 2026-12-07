@@ -564,3 +564,72 @@ table.data-table th { background: #f8fafc; font-weight: 700; color: var(--primar
     max-height: none;
   }
 }
+
+/* Rejilla 4 columnas + Sub-navegacion y orden visual interno de Administracion */
+.grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px 14px; }
+
+.admin-subnav {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  background: #f1f5f9;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px;
+  margin-bottom: 16px;
+}
+
+.admin-tab-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: #475569;
+  padding: 7px 13px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .15s, color .15s, border-color .15s;
+}
+
+.admin-tab-btn:hover {
+  background: #e2e8f0;
+  color: var(--text);
+}
+
+.admin-tab-btn.active {
+  background: var(--primary);
+  color: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .12);
+}
+
+.admin-zone-box {
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 14px;
+  margin-bottom: 16px;
+}
+
+.admin-section-block {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 16px;
+  background: #fff;
+}
+
+.admin-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+}
+
+.admin-section-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--primary);
+}

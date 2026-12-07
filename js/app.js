@@ -37,18 +37,13 @@
 
   function $(id) { return document.getElementById(id); }
   const APP_FALLBACK_META = Object.freeze({
-    version: '1.0.2',
+    version: '1.0.4',
     updated_at: '2026-12-06',
-    notes: 'Agrega indicador discreto de version en interfaz'
+    notes: 'Reorganiza panel de Administracion en 5 pestanas y alinea enlaces DOM de catalogos'
   });
 
   async function renderAppVersionBadge() {
     let meta = Object.assign({}, APP_FALLBACK_META);
-
-    try {
-      const savedVer = localStorage.getItem('sgos_app_version');
-      if (savedVer) meta.version = savedVer;
-    } catch (_) { }
 
     try {
       const res = await fetch('manifest.json?cb=' + Date.now(), { cache: 'no-store' });
@@ -58,9 +53,16 @@
           meta.version = String(remote.version);
           meta.updated_at = remote.updated_at || meta.updated_at;
           meta.notes = remote.notes || meta.notes;
+          try { localStorage.setItem('sgos_app_version', meta.version); } catch (_) { }
         }
       }
-    } catch (_) { }
+    } catch (_) {
+      try {
+        const savedVer = localStorage.getItem('sgos_app_version');
+        if (savedVer) meta.version = savedVer;
+      } catch (_) { }
+    }
+
 
     const stationId = (Storage && Storage.getStationId) ? Storage.getStationId() : '';
     const shortLabel = 'v' + meta.version;
@@ -314,12 +316,19 @@
       if (panelId === 'panelExplorerOde') global.SIGOS.Explorers.renderOdeExplorer();
       if (panelId === 'panelExplorerOds') global.SIGOS.Explorers.renderOdsExplorer();
     }
-
     if (panelId === 'panelIncidencias' && global.SIGOS.Incidencias) {
       global.SIGOS.Incidencias.openView();
     }
+    if (panelId === 'panelAdmin') {
+      const br = State.getActiveBranch();
+      if (br && $('adminPrefixLabel')) $('adminPrefixLabel').textContent = br.code;
+      if (global.SIGOS.Incidencias && global.SIGOS.Incidencias.renderAdminTable) {
+        global.SIGOS.Incidencias.renderAdminTable();
+      }
+    }
     refreshPassiveViews();
   }
+
 
 
   function refreshPassiveViews() {
@@ -354,8 +363,11 @@
     $('formOde').reset();
     $('odeFechaIngreso').value = getTodayDDMMYYYY();
     $('odeClientName').readOnly = false;
+    $('odeClientName').tabIndex = 0;
     $('odeMarca').readOnly = false;
+    $('odeMarca').tabIndex = 0;
     $('odeDescripcion').readOnly = false;
+    $('odeDescripcion').tabIndex = 0;
     $('clientQuickPopover').classList.add('hidden');
     if ($('modelQuickPopover')) $('modelQuickPopover').classList.add('hidden');
     _dismissedNewPhone = '';
@@ -401,12 +413,14 @@
       popover.classList.add('hidden');
       nameInput.value = existing.full_name;
       nameInput.readOnly = true;
+      nameInput.tabIndex = -1;
       if (cleanPhone.length === 10 && $('odeModelo')) {
         $('odeModelo').focus();
       }
     } else {
       if (nameInput.readOnly) nameInput.value = '';
       nameInput.readOnly = false;
+      nameInput.tabIndex = 0;
 
       if (cleanPhone.length >= 3 && cleanPhone.length < 10 && State.searchClientsFast) {
         const matches = State.searchClientsFast(cleanPhone);
@@ -426,7 +440,9 @@
               phoneInput.value = cli.phone;
               nameInput.value = cli.full_name;
               nameInput.readOnly = true;
+              nameInput.tabIndex = -1;
               suggestBox.classList.add('hidden');
+
               popover.classList.add('hidden');
               refreshAllAutoGrowFields();
               if ($('odeModelo')) $('odeModelo').focus();
@@ -468,7 +484,9 @@
       $('odePhone').value = phone;
       $('odeClientName').value = name;
       $('odeClientName').readOnly = true;
+      $('odeClientName').tabIndex = -1;
       $('clientQuickPopover').classList.add('hidden');
+
       refreshPassiveViews();
       showToast('Cliente ' + name + ' registrado y aplicado.');
       if ($('odeModelo')) $('odeModelo').focus();
@@ -491,7 +509,9 @@
       brandInput.value = existing.marca;
       descInput.value = existing.descripcion;
       brandInput.readOnly = true;
+      brandInput.tabIndex = -1;
       descInput.readOnly = true;
+      descInput.tabIndex = -1;
       if (showPromptIfNew && $('odeSerie')) {
         $('odeSerie').focus();
       }
@@ -499,7 +519,9 @@
       if (brandInput.readOnly) brandInput.value = '';
       if (descInput.readOnly) descInput.value = '';
       brandInput.readOnly = false;
+      brandInput.tabIndex = 0;
       descInput.readOnly = false;
+      descInput.tabIndex = 0;
 
       if (showPromptIfNew && cleanModel.length >= 3 && _dismissedNewModel !== cleanModel && popover) {
         $('popModelCode').value = cleanModel;
@@ -530,7 +552,9 @@
       $('odeMarca').value = brand;
       $('odeDescripcion').value = desc;
       $('odeMarca').readOnly = true;
+      $('odeMarca').tabIndex = -1;
       $('odeDescripcion').readOnly = true;
+      $('odeDescripcion').tabIndex = -1;
       $('modelQuickPopover').classList.add('hidden');
       refreshPassiveViews();
       showToast('Modelo ' + model + ' guardado en catalogo.');
@@ -1358,6 +1382,24 @@
     bindClick('btnAdminLoadOrder', handleAdminLoadOrder);
     bindClick('btnBackToOde', function () { switchView('panelOdeNew'); });
 
+    const adminSubNav = $('adminSubNav');
+    if (adminSubNav) {
+      adminSubNav.addEventListener('click', function (e) {
+        const btn = e.target.closest('.admin-tab-btn');
+        if (!btn) return;
+        const target = btn.dataset.adminTarget;
+        if (!target) return;
+
+        adminSubNav.querySelectorAll('.admin-tab-btn').forEach(function (b) {
+          b.classList.toggle('active', b === btn);
+        });
+        document.querySelectorAll('#panelAdmin .admin-tab-pane').forEach(function (pane) {
+          pane.classList.toggle('hidden', pane.dataset.adminPane !== target);
+        });
+      });
+    }
+
+
     const sideNav = $('sideNav');
     if (sideNav) {
       try {
@@ -1398,6 +1440,47 @@
     bindClick('btnCloseModelPopover', function () {
       _dismissedNewModel = $('odeModelo') ? $('odeModelo').value.toUpperCase().trim() : '';
       if ($('modelQuickPopover')) $('modelQuickPopover').classList.add('hidden');
+    });
+
+    ['popClientPhone', 'popClientName'].forEach(function (id) {
+      if ($(id)) {
+        $(id).addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            e.stopPropagation();
+            handleApplyClientPopover();
+          }
+        });
+      }
+    });
+
+    ['popModelCode', 'popModelBrand', 'popModelDesc'].forEach(function (id) {
+      if ($(id)) {
+        $(id).addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            e.stopPropagation();
+            handleApplyModelPopover();
+          }
+        });
+      }
+    });
+
+    document.addEventListener('mousedown', function (e) {
+      const cliPop = $('clientQuickPopover');
+      if (cliPop && !cliPop.classList.contains('hidden')) {
+        if (!cliPop.contains(e.target) && e.target !== $('odePhone')) {
+          _dismissedNewPhone = $('odePhone') ? $('odePhone').value.replace(/\D/g, '') : '';
+          cliPop.classList.add('hidden');
+        }
+      }
+      const modPop = $('modelQuickPopover');
+      if (modPop && !modPop.classList.contains('hidden')) {
+        if (!modPop.contains(e.target) && e.target !== $('odeModelo')) {
+          _dismissedNewModel = $('odeModelo') ? $('odeModelo').value.toUpperCase().trim() : '';
+          modPop.classList.add('hidden');
+        }
+      }
     });
 
     if ($('formOde')) $('formOde').addEventListener('submit', handleSaveODE);
@@ -1460,6 +1543,39 @@
         e.preventDefault();
         openQuickSearchDrawer();
       } else if (e.key === 'Escape') {
+        const cliPop = $('clientQuickPopover');
+        if (cliPop && !cliPop.classList.contains('hidden')) {
+          _dismissedNewPhone = $('odePhone') ? $('odePhone').value.replace(/\D/g, '') : '';
+          cliPop.classList.add('hidden');
+          if ($('odeClientName')) $('odeClientName').focus();
+          return;
+        }
+        const modPop = $('modelQuickPopover');
+        if (modPop && !modPop.classList.contains('hidden')) {
+          _dismissedNewModel = $('odeModelo') ? $('odeModelo').value.toUpperCase().trim() : '';
+          modPop.classList.add('hidden');
+          if ($('odeMarca')) $('odeMarca').focus();
+          return;
+        }
+        const odsPartPop = $('partQuickPopover');
+        if (odsPartPop && !odsPartPop.classList.contains('hidden')) {
+          if ($('btnClosePartPopover')) $('btnClosePartPopover').click();
+          if ($('odsPartDesc')) $('odsPartDesc').focus();
+          return;
+        }
+        const reqPartPop = $('reqPartQuickPopover');
+        if (reqPartPop && !reqPartPop.classList.contains('hidden')) {
+          if ($('btnCloseReqPartPopover')) $('btnCloseReqPartPopover').click();
+          if ($('reqPartDesc')) $('reqPartDesc').focus();
+          return;
+        }
+        const incPop = $('incTypeQuickPopover');
+        if (incPop && !incPop.classList.contains('hidden')) {
+          if ($('btnCloseIncTypePop')) $('btnCloseIncTypePop').click();
+          if ($('incTechSelect')) $('incTechSelect').focus();
+          return;
+        }
+
         const pop = $('quickStatusPopover');
         if (pop && pop.style.display === 'block') {
           hideQuickStatusPopover();

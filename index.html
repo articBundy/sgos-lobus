@@ -18,7 +18,7 @@
         <div class="auth-title">SGOS-LOBUS</div>
         <div class="auth-sub" style="margin-bottom:4px;">Centro de Servicio Autorizado LOBUS &mdash; CS IXCOTEL</div>
         <div id="lblAppVersionAuth"
-          style="font-size:11px;color:var(--muted);text-align:center;margin-bottom:16px;opacity:0.85;">v1.0.2</div>
+          style="font-size:11px;color:var(--muted);text-align:center;margin-bottom:16px;opacity:0.85;">v1.0.3</div>
 
         <div id="authAlert" class="alert alert-error hidden"></div>
 
@@ -107,7 +107,7 @@
           <span id="secretHeaderTrigger" class="brand-trigger">CENTRO DE SERVICIO AUTORIZADO LOBUS</span>
           <span id="badgeBranch" class="brand-badge">CS IXCOTEL</span>
           <span id="lblAppVersionTop" class="brand-badge"
-            style="background:rgba(255,255,255,0.08);font-weight:500;opacity:0.82;">v1.0.2</span>
+            style="background:rgba(255,255,255,0.08);font-weight:500;opacity:0.82;">v1.0.3</span>
         </div>
 
         <nav class="nav-group">
@@ -202,7 +202,7 @@
                     <div id="clientQuickPopover" class="client-popover hidden">
                       <div class="client-popover-header">
                         <span>Registrar Cliente Nuevo</span>
-                        <button type="button" id="btnCloseClientPopover" class="btn btn-outline btn-sm"
+                        <button type="button" id="btnCloseClientPopover" tabindex="-1" class="btn btn-outline btn-sm"
                           style="padding:1px 6px;">X</button>
                       </div>
                       <div class="form-group">
@@ -238,7 +238,7 @@
                     <div id="modelQuickPopover" class="client-popover hidden">
                       <div class="client-popover-header">
                         <span>Registrar Modelo Nuevo</span>
-                        <button type="button" id="btnCloseModelPopover" class="btn btn-outline btn-sm"
+                        <button type="button" id="btnCloseModelPopover" tabindex="-1" class="btn btn-outline btn-sm"
                           style="padding:1px 6px;">X</button>
                       </div>
                       <div class="form-group">
@@ -353,296 +353,346 @@
             <!-- VISTA C: PANEL DE ADMINISTRACION                                -->
             <!-- =============================================================== -->
             <section id="panelAdmin" class="panel hidden">
-              <div class="panel-header">
-                <div class="panel-title">Administracion de Sucursal, Tecnicos y Catalogos</div>
+              <div class="panel-header" style="margin-bottom:14px;">
+                <div>
+                  <div class="panel-title">Administracion de Sucursal, Tecnicos y Catalogos</div>
+                  <span style="font-size:11.5px;color:var(--muted);">Seleccione una categoria para operar con mayor
+                    claridad</span>
+                </div>
                 <button type="button" id="btnBackToOde" class="btn btn-outline btn-sm">&larr; Volver a Captura
                   ODE</button>
               </div>
 
+              <nav class="admin-subnav" id="adminSubNav" aria-label="Secciones de Administracion">
+                <button type="button" class="admin-tab-btn active" data-admin-target="tabSucursal">1. Sucursal y
+                  Tecnicos</button>
+                <button type="button" class="admin-tab-btn" data-admin-target="tabClientes">2. Clientes</button>
+                <button type="button" class="admin-tab-btn" data-admin-target="tabRefacciones">3. Refacciones</button>
+                <button type="button" class="admin-tab-btn" data-admin-target="tabCorreccion">4. Correccion
+                  ODE/ODS</button>
+                <button type="button" class="admin-tab-btn" data-admin-target="tabReportes">5. Incidencias y
+                  Reportes</button>
+              </nav>
 
-              <div class="grid-2">
-                <div class="panel">
-                  <div class="panel-title" style="margin-bottom:10px;">Consecutivo de Folio (IXC)</div>
+              <!-- PESTAÑA 1: SUCURSAL Y TECNICOS -->
+              <div class="admin-tab-pane" data-admin-pane="tabSucursal">
+                <div class="grid-2" style="gap:16px;margin-bottom:16px;">
+                  <div class="admin-zone-box" style="margin-bottom:0;">
+                    <div style="font-weight:700;color:var(--primary);margin-bottom:10px;font-size:13px;">Consecutivo de
+                      Folio (<span id="adminPrefixLabel">IXC</span>)</div>
+                    <div class="grid-2" style="align-items:end;gap:12px;">
+                      <div class="form-group" style="margin-bottom:0;">
+                        <label for="adminNextFolio">Siguiente Numero</label>
+                        <input type="number" id="adminNextFolio" min="1">
+                      </div>
+                      <div class="form-group" style="margin-bottom:0;">
+                        <button type="button" id="btnSaveFolioSeq" class="btn btn-primary w-full">Actualizar
+                          Folio</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="admin-zone-box" style="margin-bottom:0;">
+                    <div style="font-weight:700;color:var(--primary);margin-bottom:10px;font-size:13px;">Alta de Tecnico
+                    </div>
+                    <div class="grid-2" style="align-items:end;gap:12px;">
+                      <div class="form-group" style="margin-bottom:0;">
+                        <label for="adminNewTechName">Nombre Completo</label>
+                        <input type="text" id="adminNewTechName" class="uppercase">
+                      </div>
+                      <div class="form-group" style="margin-bottom:0;">
+                        <button type="button" id="btnAddTech" class="btn btn-success w-full">Agregar</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="admin-section-block">
+                  <div class="admin-section-header">
+                    <div class="admin-section-title">Tecnicos Registrados</div>
+                  </div>
+                  <div class="table-responsive">
+                    <table class="data-table">
+                      <thead>
+                        <tr>
+                          <th>Nombre</th>
+                          <th style="width:140px;">Estado</th>
+                          <th style="width:140px;text-align:center;">Accion</th>
+                        </tr>
+                      </thead>
+                      <tbody id="adminTechBody"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <!-- PESTAÑA 2: CATALOGO DE CLIENTES -->
+              <div class="admin-tab-pane hidden" data-admin-pane="tabClientes">
+                <div class="admin-zone-box">
+                  <div class="admin-section-header">
+                    <div class="admin-section-title">Catalogo de Clientes</div>
+                    <input type="text" id="adminClientSearchInput" placeholder="FILTRAR POR TELEFONO O NOMBRE..."
+                      style="max-width:300px;">
+                  </div>
+
+                  <div class="grid-3" style="gap:12px;margin-bottom:12px;">
+                    <div class="form-group" style="margin-bottom:0;">
+                      <label for="adminCliPhone">Telefono Principal *</label>
+                      <input type="tel" id="adminCliPhone" maxlength="10" inputmode="numeric">
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                      <label for="adminCliName">Nombre Completo *</label>
+                      <input type="text" id="adminCliName" class="uppercase">
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                      <label for="adminCliAltPhone">Telefono Adicional</label>
+                      <input type="tel" id="adminCliAltPhone" maxlength="10" inputmode="numeric">
+                    </div>
+                  </div>
+                  <div style="display:flex;gap:8px;">
+                    <button type="button" id="btnSaveClientAdmin" class="btn btn-primary btn-sm">Guardar
+                      Cliente</button>
+                    <button type="button" id="btnCancelClientAdmin" class="btn btn-outline btn-sm hidden">Cancelar
+                      Edicion</button>
+                  </div>
+                </div>
+
+                <div class="admin-section-block">
+                  <div class="table-responsive">
+                    <table class="data-table">
+                      <thead>
+                        <tr>
+                          <th style="width:140px;">Telefono</th>
+                          <th style="width:140px;">Tel. Adicional</th>
+                          <th>Nombre Completo</th>
+                          <th style="width:110px;text-align:center;">Accion</th>
+                        </tr>
+                      </thead>
+                      <tbody id="adminClientsBody"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <!-- PESTAÑA 3: CATALOGO DE REFACCIONES Y SERVICIOS -->
+              <div class="admin-tab-pane hidden" data-admin-pane="tabRefacciones">
+                <div class="admin-zone-box">
+                  <div class="admin-section-header">
+                    <div class="admin-section-title">Catalogo de Refacciones y Servicios (CRUD)</div>
+                    <input type="text" id="adminPartSearchInput" class="uppercase"
+                      placeholder="FILTRAR POR CLAVE O DESCRIPCION..." style="max-width:300px;">
+                  </div>
+
+                  <input type="hidden" id="adminPartEditId">
+                  <div class="grid-3" style="gap:12px;margin-bottom:12px;">
+                    <div class="form-group" style="margin-bottom:0;">
+                      <label for="adminPartProvCode">Clave Proveedor (Inventario)</label>
+                      <input type="text" id="adminPartProvCode" class="uppercase" placeholder="Ej. MAQVARREG008">
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                      <label for="adminPartShortCode">Clave Corta / Identificador *</label>
+                      <input type="text" id="adminPartShortCode" class="uppercase" placeholder="Ej. 28115, SER-CS">
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                      <label for="adminPartDesc">Descripcion *</label>
+                      <input type="text" id="adminPartDesc" class="uppercase"
+                        placeholder="DESCRIPCION DE PIEZA O SERVICIO">
+                    </div>
+                  </div>
+
+                  <div style="display:flex;gap:8px;">
+                    <button type="button" id="btnSavePartAdmin" class="btn btn-primary btn-sm">Guardar
+                      Refaccion</button>
+                    <button type="button" id="btnCancelPartAdmin" class="btn btn-outline btn-sm hidden">Cancelar
+                      Edicion</button>
+                  </div>
+                </div>
+
+                <div class="admin-section-block">
+                  <div class="table-responsive">
+                    <table class="data-table">
+                      <thead>
+                        <tr>
+                          <th>Clave Prov.</th>
+                          <th>Clave Corta</th>
+                          <th>Descripcion</th>
+                          <th>Creado</th>
+                          <th>Modificado</th>
+                          <th style="width:125px;text-align:center;">Acciones</th>
+                        </tr>
+                      </thead>
+                      <tbody id="adminPartsBody"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+
+              <!-- PESTAÑA 4: CORRECCION ADMINISTRATIVA DE ORDENES (ODE / ODS) -->
+              <div class="admin-tab-pane hidden" data-admin-pane="tabCorreccion">
+                <div class="admin-zone-box">
+                  <div class="admin-section-header">
+                    <div class="admin-section-title">Correccion Administrativa de Ordenes (ODE / ODS)</div>
+                  </div>
                   <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;">
                     <div class="form-group" style="flex:1;margin-bottom:0;">
-                      <label for="adminNextFolio">Siguiente Numero</label>
-                      <input type="number" id="adminNextFolio" min="1">
+                      <label for="adminSearchOrderFolio">Buscar Folio a Corregir (Ej. IXC679)</label>
+                      <input type="text" id="adminSearchOrderFolio" class="uppercase" placeholder="IXC...">
                     </div>
-                    <button type="button" id="btnSaveFolioSeq" class="btn btn-primary">Actualizar Folio</button>
+                    <button type="button" id="btnAdminLoadOrder" class="btn btn-primary">Cargar Orden</button>
                   </div>
                 </div>
 
-                <div class="panel">
-                  <div class="panel-title" style="margin-bottom:10px;">Alta de Tecnico</div>
-                  <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;">
-                    <div class="form-group" style="flex:1;margin-bottom:0;">
-                      <label for="adminNewTechName">Nombre Completo</label>
-                      <input type="text" id="adminNewTechName" class="uppercase">
+                <div id="adminOrderEditBox" class="admin-section-block hidden"></div>
+              </div>
+
+              <!-- PESTAÑA 5: INCIDENCIAS Y REPORTES -->
+              <div class="admin-tab-pane hidden" data-admin-pane="tabReportes">
+                <div class="admin-section-block" style="margin-bottom:16px;">
+                  <div class="admin-section-header">
+                    <div class="admin-section-title">Bitacora y Consulta de Incidencias</div>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                      <button type="button" id="btnExportIncFilteredCsv" class="btn btn-outline btn-sm">Exportar
+                        Filtradas (CSV)</button>
+                      <button type="button" id="btnExportIncAllPeriodCsv" class="btn btn-success btn-sm">Exportar Todo
+                        el Periodo (CSV)</button>
                     </div>
-                    <button type="button" id="btnAddTech" class="btn btn-success">Agregar</button>
                   </div>
-                </div>
-              </div>
 
-              <div class="panel">
-                <div class="panel-title" style="margin-bottom:10px;">Tecnicos Registrados</div>
-                <div class="table-responsive">
-                  <table class="data-table">
-                    <thead>
-                      <tr>
-                        <th>Nombre</th>
-                        <th>Estado</th>
-                        <th>Accion</th>
-                      </tr>
-                    </thead>
-                    <tbody id="adminTechBody"></tbody>
-                  </table>
-                </div>
-              </div>
+                  <div class="admin-zone-box">
+                    <div class="grid-2" style="margin-bottom:8px;">
+                      <div class="form-group">
+                        <label for="admIncFilterTech">Tecnico</label>
+                        <select id="admIncFilterTech">
+                          <option value="">TODOS LOS TECNICOS</option>
+                        </select>
+                      </div>
+                      <div class="form-group">
+                        <label for="admIncFilterType">Tipo de Incidencia</label>
+                        <select id="admIncFilterType">
+                          <option value="">TODOS LOS TIPOS</option>
+                        </select>
+                      </div>
+                    </div>
 
-              <div class="panel">
-                <div class="panel-header">
-                  <div class="panel-title">Catalogo de Clientes</div>
-                  <input type="text" id="adminClientSearchInput" class="uppercase"
-                    placeholder="Filtrar por telefono o nombre..." style="max-width:260px;">
-                </div>
-                <div class="grid-3" style="margin-bottom:8px;">
-                  <div class="form-group">
-                    <label for="adminCliPhone">Telefono Principal</label>
-                    <input type="tel" id="adminCliPhone" maxlength="15">
+                    <div class="grid-3" style="margin-bottom:0;">
+                      <div class="form-group" style="margin-bottom:0;">
+                        <label for="admIncDateFrom">Fecha Inicio (Incidencia)</label>
+                        <input type="date" id="admIncDateFrom">
+                      </div>
+                      <div class="form-group" style="margin-bottom:0;">
+                        <label for="admIncDateTo">Fecha Fin (Incidencia)</label>
+                        <input type="date" id="admIncDateTo">
+                      </div>
+                      <div class="form-group" style="justify-content:flex-end;margin-bottom:0;">
+                        <button type="button" id="btnAdmIncClearFilters" class="btn btn-outline w-full">Limpiar
+                          Filtros</button>
+                      </div>
+                    </div>
                   </div>
-                  <div class="form-group">
-                    <label for="adminCliName">Nombre Completo</label>
-                    <input type="text" id="adminCliName" class="uppercase">
-                  </div>
-                  <div class="form-group">
-                    <label for="adminCliAltPhone">Telefono Adicional</label>
-                    <input type="tel" id="adminCliAltPhone" maxlength="15">
-                  </div>
-                </div>
-                <div style="display:flex;gap:8px;margin-bottom:10px;">
-                  <button type="button" id="btnSaveClientAdmin" class="btn btn-primary btn-sm">Guardar Cliente</button>
-                  <button type="button" id="btnCancelClientAdmin" class="btn btn-outline btn-sm hidden">Cancelar
-                    Edicion</button>
-                </div>
 
+                  <div id="admIncSummaryLabel"
+                    style="font-size:12px;font-weight:700;color:var(--primary);margin-bottom:6px;"></div>
 
-                <div class="table-responsive">
-                  <table class="data-table">
-                    <thead>
-                      <tr>
-                        <th>Telefono</th>
-                        <th>Tel. Adicional</th>
-                        <th>Nombre Completo</th>
-                        <th>Accion</th>
-                      </tr>
-                    </thead>
-                    <tbody id="adminClientsBody"></tbody>
-                  </table>
-                </div>
-              </div>
-
-              <div class="panel">
-                <div class="panel-header">
-                  <div class="panel-title">Catalogo de Refacciones y Servicios (CRUD)</div>
-                  <input type="text" id="adminPartSearchInput" class="uppercase"
-                    placeholder="Filtrar por clave o descripcion..." style="max-width:260px;">
-                </div>
-
-                <input type="hidden" id="adminPartEditId">
-                <div class="grid-3" style="margin-bottom:8px;">
-                  <div class="form-group">
-                    <label for="adminPartProvCode">Clave Proveedor (Inventario)</label>
-                    <input type="text" id="adminPartProvCode" class="uppercase" placeholder="Ej. MAQVARREG008">
+                  <div class="table-responsive">
+                    <table class="data-table">
+                      <thead>
+                        <tr>
+                          <th>Fecha Incidencia</th>
+                          <th>Tecnico</th>
+                          <th>Tipo de Incidencia</th>
+                          <th>Creacion</th>
+                          <th style="width:95px;text-align:center;">Detalle</th>
+                        </tr>
+                      </thead>
+                      <tbody id="admIncTableBody"></tbody>
+                    </table>
                   </div>
-                  <div class="form-group">
-                    <label for="adminPartShortCode">Clave Corta / Identificador *</label>
-                    <input type="text" id="adminPartShortCode" class="uppercase" placeholder="Ej. 28115, SER-CS">
+
+                  <div id="admIncPagination"
+                    style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12px;">
                   </div>
-                  <div class="form-group">
-                    <label for="adminPartDesc">Descripcion *</label>
-                    <input type="text" id="adminPartDesc" class="uppercase"
-                      placeholder="DESCRIPCION DE PIEZA O SERVICIO">
+
+                  <div id="admIncPreviewCard" class="hidden"
+                    style="margin-top:12px;background:#f8fafc;border:1px solid var(--primary);border-radius:5px;padding:12px;">
                   </div>
                 </div>
 
-                <div style="display:flex;gap:8px;margin-bottom:10px;">
-                  <button type="button" id="btnSavePartAdmin" class="btn btn-primary btn-sm">Guardar Refaccion</button>
-                  <button type="button" id="btnCancelPartAdmin" class="btn btn-outline btn-sm hidden">Cancelar
-                    Edicion</button>
-                </div>
-
-                <div class="table-responsive">
-                  <table class="data-table">
-                    <thead>
-                      <tr>
-                        <th>Clave Prov.</th>
-                        <th>Clave Corta</th>
-                        <th>Descripcion</th>
-                        <th>Creado</th>
-                        <th>Modificado</th>
-                        <th style="width:125px;text-align:center;">Acciones</th>
-                      </tr>
-                    </thead>
-                    <tbody id="adminPartsBody"></tbody>
-                  </table>
-                </div>
-              </div>
-
-              <div class="panel">
-                <div class="panel-header">
-                  <div class="panel-title">Bitacora y Consulta de Incidencias</div>
-                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                    <button type="button" id="btnExportIncFilteredCsv" class="btn btn-outline btn-sm">Exportar Filtradas
-                      (CSV)</button>
-                    <button type="button" id="btnExportIncAllPeriodCsv" class="btn btn-success btn-sm">Exportar Todo el
-                      Periodo (CSV)</button>
+                <!-- REPORTE DE PIEZAS -->
+                <div class="admin-section-block">
+                  <div class="admin-section-header">
+                    <div class="admin-section-title">Relacion de Refacciones Solicitadas e Instaladas</div>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                      <button type="button" id="btnPrintReqReport" class="btn btn-outline btn-sm">Vista Previa /
+                        Imprimir</button>
+                      <button type="button" id="btnExportReqCsv" class="btn btn-success btn-sm">Exportar CSV
+                        (Excel)</button>
+                    </div>
                   </div>
-                </div>
 
-                <div class="grid-2" style="margin-bottom:8px;">
-                  <div class="form-group">
-                    <label for="admIncFilterTech">Tecnico</label>
-                    <select id="admIncFilterTech">
-                      <option value="">TODOS LOS TECNICOS</option>
-                    </select>
-                  </div>
-                  <div class="form-group">
-                    <label for="admIncFilterType">Tipo de Incidencia</label>
-                    <select id="admIncFilterType">
-                      <option value="">TODOS LOS TIPOS</option>
-                    </select>
-                  </div>
-                </div>
+                  <div class="admin-zone-box">
+                    <div class="grid-3" style="margin-bottom:8px;">
+                      <div class="form-group">
+                        <label for="repReqDateType">Filtrar por Fecha de</label>
+                        <select id="repReqDateType">
+                          <option value="SOLICITUD">FECHA DE SOLICITUD</option>
+                          <option value="SURTIDO">FECHA DE SURTIDO / INSTALADO</option>
+                          <option value="AMBAS">CUALQUIERA (SOLICITUD O SURTIDO)</option>
+                        </select>
+                      </div>
+                      <div class="form-group">
+                        <label for="repReqDateFrom">Fecha Inicio</label>
+                        <input type="date" id="repReqDateFrom">
+                      </div>
+                      <div class="form-group">
+                        <label for="repReqDateTo">Fecha Fin</label>
+                        <input type="date" id="repReqDateTo">
+                      </div>
+                    </div>
 
-                <div class="grid-3" style="margin-bottom:10px;">
-                  <div class="form-group">
-                    <label for="admIncDateFrom">Fecha Inicio (Incidencia)</label>
-                    <input type="date" id="admIncDateFrom">
+                    <div class="grid-3" style="margin-bottom:0;">
+                      <div class="form-group" style="margin-bottom:0;">
+                        <label for="repReqBrand">Marca del Equipo</label>
+                        <select id="repReqBrand">
+                          <option value="">TODAS LAS MARCAS</option>
+                        </select>
+                      </div>
+                      <div class="form-group" style="margin-bottom:0;">
+                        <label for="repReqStatus">Estatus de Refaccion</label>
+                        <select id="repReqStatus">
+                          <option value="">TODAS</option>
+                          <option value="SURTIDA">SURTIDA / INSTALADA</option>
+                          <option value="PENDIENTE">EN ESPERA</option>
+                        </select>
+                      </div>
+                      <div class="form-group" style="justify-content:flex-end;margin-bottom:0;">
+                        <button type="button" id="btnFilterReqReport" class="btn btn-primary w-full">Consultar
+                          Relacion</button>
+                      </div>
+                    </div>
                   </div>
-                  <div class="form-group">
-                    <label for="admIncDateTo">Fecha Fin (Incidencia)</label>
-                    <input type="date" id="admIncDateTo">
+
+                  <div id="repReqSummaryBar"
+                    style="font-size:12px;font-weight:700;color:var(--primary);margin-bottom:8px;">
                   </div>
-                  <div class="form-group" style="justify-content:flex-end;">
-                    <button type="button" id="btnAdmIncClearFilters" class="btn btn-outline w-full">Limpiar
-                      Filtros</button>
+
+                  <div class="table-responsive">
+                    <table class="data-table">
+
+                      <thead>
+                        <tr>
+                          <th>Folio</th>
+                          <th>Codigo</th>
+                          <th>Descripcion</th>
+                          <th style="text-align:center;">Cant.</th>
+                          <th>Estatus</th>
+                          <th>Fecha Solicitud</th>
+                          <th>Fecha Surtido / Inst.</th>
+                        </tr>
+                      </thead>
+                      <tbody id="repReqTableBody"></tbody>
+                    </table>
                   </div>
-                </div>
-
-                <div id="admIncSummaryLabel"
-                  style="font-size:12px;font-weight:700;color:var(--primary);margin-bottom:6px;"></div>
-
-                <div class="table-responsive">
-                  <table class="data-table">
-                    <thead>
-                      <tr>
-                        <th>Fecha Incidencia</th>
-                        <th>Tecnico</th>
-                        <th>Tipo de Incidencia</th>
-                        <th>Creacion</th>
-                        <th style="width:95px;text-align:center;">Detalle</th>
-                      </tr>
-                    </thead>
-                    <tbody id="admIncTableBody"></tbody>
-                  </table>
-                </div>
-
-                <div id="admIncPagination"
-                  style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12px;">
-                </div>
-
-                <div id="admIncPreviewCard" class="hidden"
-                  style="margin-top:12px;background:#f8fafc;border:1px solid var(--primary);border-radius:5px;padding:12px;">
-                </div>
-              </div>
-
-
-              <div class="panel">
-                <div class="panel-title" style="margin-bottom:10px;">Correccion Administrativa de Ordenes (ODE / ODS)
-                </div>
-                <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:10px;">
-                  <div class="form-group" style="flex:1;margin-bottom:0;">
-                    <label for="adminSearchOrderFolio">Buscar Folio a Corregir (Ej. IXC679)</label>
-                    <input type="text" id="adminSearchOrderFolio" class="uppercase" placeholder="IXC...">
-                  </div>
-                  <button type="button" id="btnAdminLoadOrder" class="btn btn-primary">Cargar Orden</button>
-                </div>
-                <div id="adminOrderEditBox" class="hidden" style="border-top:1px solid var(--border);padding-top:10px;">
-                </div>
-              </div>
-
-              <!-- REPORTE DE PIEZAS -->
-              <div class="panel">
-                <div class="panel-header">
-                  <div class="panel-title">Relacion de Refacciones Solicitadas e Instaladas</div>
-                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                    <button type="button" id="btnPrintReqReport" class="btn btn-outline btn-sm">Vista Previa /
-                      Imprimir</button>
-                    <button type="button" id="btnExportReqCsv" class="btn btn-success btn-sm">Exportar CSV
-                      (Excel)</button>
-                  </div>
-                </div>
-
-                <div class="grid-3" style="margin-bottom:8px;">
-                  <div class="form-group">
-                    <label for="repReqDateType">Filtrar por Fecha de</label>
-                    <select id="repReqDateType">
-                      <option value="SOLICITUD">FECHA DE SOLICITUD</option>
-                      <option value="SURTIDO">FECHA DE SURTIDO / INSTALADO</option>
-                      <option value="AMBAS">CUALQUIERA (SOLICITUD O SURTIDO)</option>
-                    </select>
-                  </div>
-                  <div class="form-group">
-                    <label for="repReqDateFrom">Fecha Inicio</label>
-                    <input type="date" id="repReqDateFrom">
-                  </div>
-                  <div class="form-group">
-                    <label for="repReqDateTo">Fecha Fin</label>
-                    <input type="date" id="repReqDateTo">
-                  </div>
-                </div>
-
-                <div class="grid-3" style="margin-bottom:10px;">
-                  <div class="form-group">
-                    <label for="repReqBrand">Marca del Equipo</label>
-                    <select id="repReqBrand">
-                      <option value="">TODAS LAS MARCAS</option>
-                    </select>
-                  </div>
-                  <div class="form-group">
-                    <label for="repReqStatus">Estatus de Refaccion</label>
-                    <select id="repReqStatus">
-                      <option value="">TODAS</option>
-                      <option value="SURTIDA">SURTIDA / INSTALADA</option>
-                      <option value="PENDIENTE">EN ESPERA</option>
-                    </select>
-                  </div>
-                  <div class="form-group" style="justify-content:flex-end;">
-                    <button type="button" id="btnFilterReqReport" class="btn btn-primary w-full">Consultar
-                      Relacion</button>
-                  </div>
-                </div>
-
-                <div id="repReqSummaryBar"
-                  style="font-size:12px;font-weight:700;color:var(--primary);margin-bottom:8px;">
-                </div>
-
-                <div class="table-responsive">
-                  <table class="data-table">
-                    <thead>
-                      <tr>
-                        <th>Folio</th>
-                        <th>Codigo</th>
-                        <th>Descripcion</th>
-                        <th style="text-align:center;">Cant.</th>
-                        <th>Estatus</th>
-                        <th>Fecha Solicitud</th>
-                        <th>Fecha Surtido / Inst.</th>
-                      </tr>
-                    </thead>
-                    <tbody id="repReqTableBody"></tbody>
-                  </table>
                 </div>
               </div>
 

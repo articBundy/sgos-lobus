@@ -138,8 +138,9 @@
             <div id="reqPartQuickPopover" class="client-popover hidden" style="width:min(360px,92vw);right:10px;left:auto;">
               <div class="client-popover-header">
                 <span>Registrar Pieza Nueva en Catalogo</span>
-                <button type="button" id="btnCloseReqPartPopover" class="btn btn-outline btn-sm" style="padding:1px 6px;">X</button>
+                <button type="button" id="btnCloseReqPartPopover" tabindex="-1" class="btn btn-outline btn-sm" style="padding:1px 6px;">X</button>
               </div>
+
               <div class="form-group">
                 <label for="popReqPartProvCode">Clave Proveedor (Inventario)</label>
                 <input type="text" id="popReqPartProvCode" class="uppercase" placeholder="Ej. MAQVARREG008">
@@ -222,7 +223,30 @@
             $('reqPartQuickPopover').classList.add('hidden');
         };
 
+        ['popReqPartProvCode', 'popReqPartShortCode', 'popReqPartDesc'].forEach(function (id) {
+            if ($(id)) {
+                $(id).addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        handleApplyReqPartPopover();
+                    }
+                });
+            }
+        });
+
+        $('drawerReqEditor').addEventListener('mousedown', function (e) {
+            const pop = $('reqPartQuickPopover');
+            if (pop && !pop.classList.contains('hidden')) {
+                if (!pop.contains(e.target) && e.target !== $('reqPartShortCode')) {
+                    _dismissedNewReqCode = up($('reqPartShortCode').value).trim();
+                    pop.classList.add('hidden');
+                }
+            }
+        });
+
         $('btnAddReqRow').onclick = handleAddReqRow;
+
         ['reqFechaSolicitud', 'reqPartShortCode', 'reqPartDesc', 'reqPartQty'].forEach(function (id) {
             const el = $(id);
             if (el) {
@@ -256,7 +280,9 @@
         $('reqPartDesc').value = '';
         $('reqPartQty').value = '1';
         $('reqPartDesc').readOnly = false;
+        $('reqPartDesc').tabIndex = 0;
         $('reqPartSearchResults').classList.add('hidden');
+
         $('reqPartQuickPopover').classList.add('hidden');
         fitAutoGrow($('reqPartDesc'));
     }
@@ -271,6 +297,7 @@
             $('reqPartProvCode').value = '';
             $('reqPartDesc').value = '';
             $('reqPartDesc').readOnly = false;
+            $('reqPartDesc').tabIndex = 0;
             fitAutoGrow($('reqPartDesc'));
             _dismissedNewReqCode = '';
             return;
@@ -283,6 +310,7 @@
             $('reqPartProvCode').value = up(exact.provider_code);
             $('reqPartDesc').value = up(exact.description);
             $('reqPartDesc').readOnly = true;
+            $('reqPartDesc').tabIndex = -1;
             fitAutoGrow($('reqPartDesc'));
             return;
         }
@@ -290,7 +318,9 @@
         if ($('reqPartDesc').readOnly) $('reqPartDesc').value = '';
         $('reqPartProvCode').value = '';
         $('reqPartDesc').readOnly = false;
+        $('reqPartDesc').tabIndex = 0;
         fitAutoGrow($('reqPartDesc'));
+
 
         const matches = State.searchParts ? State.searchParts(cleanShort) : [];
         if (matches.length > 0) {
@@ -307,7 +337,9 @@
                     $('reqPartProvCode').value = up(part.provider_code);
                     $('reqPartDesc').value = up(part.description);
                     $('reqPartDesc').readOnly = true;
+                    $('reqPartDesc').tabIndex = -1;
                     fitAutoGrow($('reqPartDesc'));
+
                     resultsBox.classList.add('hidden');
                     $('reqPartQty').focus();
                     $('reqPartQty').select();
@@ -332,6 +364,7 @@
                 $('reqPartProvCode').value = up(exact.provider_code);
                 $('reqPartDesc').value = up(exact.description);
                 $('reqPartDesc').readOnly = true;
+                $('reqPartDesc').tabIndex = -1;
                 fitAutoGrow($('reqPartDesc'));
                 $('reqPartQty').focus();
                 $('reqPartQty').select();
@@ -365,7 +398,9 @@
             $('reqPartShortCode').value = up(saved.short_code);
             $('reqPartDesc').value = up(saved.description);
             $('reqPartDesc').readOnly = true;
+            $('reqPartDesc').tabIndex = -1;
             fitAutoGrow($('reqPartDesc'));
+
             $('reqPartQuickPopover').classList.add('hidden');
             notify('PIEZA ' + up(saved.short_code) + ' GUARDADA EN CATALOGO.');
             $('reqPartQty').focus();

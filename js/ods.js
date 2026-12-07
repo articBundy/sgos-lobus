@@ -19,6 +19,7 @@
   function getCurrentOdsSnapshot() {
     return JSON.stringify({
       fecha: $('odsFechaRep') ? $('odsFechaRep').value : '',
+      status: $('odsStatusSelect') ? $('odsStatusSelect').value : '',
       diag: $('odsDiagnostico') ? $('odsDiagnostico').value : '',
       rep: $('odsReparacion') ? $('odsReparacion').value : '',
       obs: $('odsObservaciones') ? $('odsObservaciones').value : '',
@@ -134,10 +135,11 @@
                 <input type="text" id="odsFechaRep" required placeholder="DD/MM/AAAA">
               </div>
               <div class="form-group">
-                <label for="odsCurrentStatusBadge">Estatus Actual de Orden</label>
-                <input type="text" id="odsCurrentStatusBadge" readonly>
+                <label for="odsStatusSelect">Estatus de la Orden *</label>
+                <select id="odsStatusSelect" required></select>
               </div>
             </div>
+
 
             <div class="form-group">
               <label for="odsDiagnostico">Diagnostico Servicio Tecnico *</label>
@@ -157,32 +159,32 @@
               2. REFACCIONES Y SERVICIOS (BUSQUEDA POR CLAVE CORTA / IDENTIFICADOR)
             </div>
 
-            <div id="odsPartCaptureBox" style="background:#f8fafc;border:1px solid var(--border);border-radius:5px;padding:9px;margin-bottom:10px;position:relative;">
+                        <div id="odsPartCaptureBox" style="background:#f8fafc;border:1px solid var(--border);border-radius:5px;padding:9px;margin-bottom:10px;position:relative;">
               <input type="hidden" id="odsPartProvCode">
               <div class="form-group" style="margin-bottom:6px;position:relative;">
                 <label for="odsPartShortCode">Clave Corta / Identificador *</label>
                 <input type="text" id="odsPartShortCode" class="uppercase" autocomplete="off" placeholder="Ej. 28115, SER-CS, N412223-B3">
                 <div id="odsPartSearchResults" class="hidden" style="position:absolute;left:0;right:0;top:100%;z-index:50;border:1px solid var(--primary);background:#fff;border-radius:4px;max-height:175px;overflow-y:auto;box-shadow:0 6px 16px rgba(15,23,42,.15);"></div>
-              </div>
 
-              <div id="partQuickPopover" class="client-popover hidden" style="width:min(360px,92vw);right:10px;left:auto;">
-                <div class="client-popover-header">
-                  <span>Registrar Refaccion / Servicio Nuevo</span>
-                  <button type="button" id="btnClosePartPopover" class="btn btn-outline btn-sm" style="padding:1px 6px;">X</button>
+                <div id="partQuickPopover" class="client-popover hidden" style="width:min(360px,92vw);left:0;right:auto;">
+                  <div class="client-popover-header">
+                    <span>Registrar Refaccion / Servicio Nuevo</span>
+                    <button type="button" id="btnClosePartPopover" tabindex="-1" class="btn btn-outline btn-sm" style="padding:1px 6px;">X</button>
+                  </div>
+                  <div class="form-group">
+                    <label for="popPartProvCode">Clave Proveedor (Inventario)</label>
+                    <input type="text" id="popPartProvCode" class="uppercase" placeholder="Ej. MAQVARREG008">
+                  </div>
+                  <div class="form-group">
+                    <label for="popPartShortCode">Clave Corta / Identificador *</label>
+                    <input type="text" id="popPartShortCode" class="uppercase" placeholder="Ej. 28115 o SER-CS">
+                  </div>
+                  <div class="form-group">
+                    <label for="popPartDesc">Descripcion *</label>
+                    <textarea id="popPartDesc" rows="1" class="uppercase auto-grow" placeholder="DESCRIPCION COMPLETA"></textarea>
+                  </div>
+                  <button type="button" id="btnApplyPartPopover" class="btn btn-primary btn-sm w-full">Guardar en Catalogo y Aplicar</button>
                 </div>
-                <div class="form-group">
-                  <label for="popPartProvCode">Clave Proveedor (Inventario)</label>
-                  <input type="text" id="popPartProvCode" class="uppercase" placeholder="Ej. MAQVARREG008">
-                </div>
-                <div class="form-group">
-                  <label for="popPartShortCode">Clave Corta / Identificador *</label>
-                  <input type="text" id="popPartShortCode" class="uppercase" placeholder="Ej. 28115 o SER-CS">
-                </div>
-                <div class="form-group">
-                  <label for="popPartDesc">Descripcion *</label>
-                  <textarea id="popPartDesc" rows="1" class="uppercase auto-grow" placeholder="DESCRIPCION COMPLETA"></textarea>
-                </div>
-                <button type="button" id="btnApplyPartPopover" class="btn btn-primary btn-sm w-full">Guardar en Catalogo y Aplicar</button>
               </div>
 
               <div class="form-group" style="margin-bottom:6px;">
@@ -279,11 +281,33 @@
     $('odsPartShortCode').addEventListener('input', handleShortCodeLookup);
     $('odsPartShortCode').addEventListener('blur', handleShortCodeBlurPrompt);
 
-    $('btnApplyPartPopover').onclick = handleApplyPartPopover;
     $('btnClosePartPopover').onclick = function () {
       _dismissedNewShortCode = up($('odsPartShortCode').value).trim();
       $('partQuickPopover').classList.add('hidden');
     };
+    $('btnApplyPartPopover').onclick = handleApplyPartPopover;
+
+    ['popPartProvCode', 'popPartShortCode', 'popPartDesc'].forEach(function (id) {
+      if ($(id)) {
+        $(id).addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            e.stopPropagation();
+            handleApplyPartPopover();
+          }
+        });
+      }
+    });
+
+    $('drawerOdsEditor').addEventListener('mousedown', function (e) {
+      const pop = $('partQuickPopover');
+      if (pop && !pop.classList.contains('hidden')) {
+        if (!pop.contains(e.target) && e.target !== $('odsPartShortCode')) {
+          _dismissedNewShortCode = up($('odsPartShortCode').value).trim();
+          pop.classList.add('hidden');
+        }
+      }
+    });
 
     $('btnAddOrUpdatePartRow').onclick = handleAddOrUpdatePartRow;
     $('btnCancelEditRow').onclick = resetPartCaptureBar;
@@ -340,6 +364,7 @@
     $('odsPartPrice').value = '0';
     $('odsPartProvCode').readOnly = false;
     $('odsPartDesc').readOnly = false;
+    $('odsPartDesc').tabIndex = 0;
     $('odsPartSearchResults').classList.add('hidden');
     $('partQuickPopover').classList.add('hidden');
     $('btnAddOrUpdatePartRow').textContent = '+ Agregar a Tabla';
@@ -362,6 +387,7 @@
         $('odsPartDesc').value = '';
         $('odsPartProvCode').readOnly = false;
         $('odsPartDesc').readOnly = false;
+        $('odsPartDesc').tabIndex = 0;
         fitAutoGrow($('odsPartDesc'));
       }
       _dismissedNewShortCode = '';
@@ -376,6 +402,7 @@
       $('odsPartDesc').value = up(exact.description);
       $('odsPartProvCode').readOnly = true;
       $('odsPartDesc').readOnly = true;
+      $('odsPartDesc').tabIndex = -1;
       fitAutoGrow($('odsPartDesc'));
       return;
     }
@@ -385,6 +412,7 @@
       if ($('odsPartDesc').readOnly) $('odsPartDesc').value = '';
       $('odsPartProvCode').readOnly = false;
       $('odsPartDesc').readOnly = false;
+      $('odsPartDesc').tabIndex = 0;
       fitAutoGrow($('odsPartDesc'));
     }
 
@@ -431,9 +459,8 @@
         $('odsPartDesc').value = up(exact.description);
         $('odsPartProvCode').readOnly = true;
         $('odsPartDesc').readOnly = true;
+        $('odsPartDesc').tabIndex = -1;
         fitAutoGrow($('odsPartDesc'));
-        $('odsPartQty').focus();
-        $('odsPartQty').select();
         return;
       }
 
@@ -465,6 +492,7 @@
       $('odsPartDesc').value = up(saved.description);
       $('odsPartProvCode').readOnly = true;
       $('odsPartDesc').readOnly = true;
+      $('odsPartDesc').tabIndex = -1;
       fitAutoGrow($('odsPartDesc'));
       $('partQuickPopover').classList.add('hidden');
       notify('REFACCION ' + up(saved.short_code) + ' GUARDADA EN CATALOGO.');
@@ -595,8 +623,19 @@
       <div><strong>FALLA REPORTADA (ODE):</strong> ${escapeHtml(up(order.ode.falla_reportada))}</div>
     `;
 
-    $('odsCurrentStatusBadge').value = up(order.status);
+    const statusSel = $('odsStatusSelect');
+    const statusesList = (State && Array.isArray(State.ORDER_STATUSES)) ? State.ORDER_STATUSES : [];
+    statusSel.innerHTML = '';
+    statusesList.forEach(function (st) {
+      if (st === 'ENTREGADO' && order.status !== 'ENTREGADO') return;
+      const opt = document.createElement('option');
+      opt.value = st;
+      opt.textContent = st;
+      if (st === order.status) opt.selected = true;
+      statusSel.appendChild(opt);
+    });
     $('odsFechaRep').value = (order.ods && order.ods.fecha_reparacion) || getTodayDDMMYYYY();
+
     $('odsDiagnostico').value = up((order.ods && order.ods.diagnostico_tecnico) || '');
     $('odsReparacion').value = up((order.ods && order.ods.reparacion_realizada) || '');
     $('odsObservaciones').value = up((order.ods && order.ods.observaciones) || '');
@@ -631,8 +670,10 @@
     if (!_activeOdsFolio) return;
 
     try {
+      const chosenStatus = $('odsStatusSelect') ? $('odsStatusSelect').value : '';
       await State.saveODS(_activeOdsFolio, {
         fecha_reparacion: up($('odsFechaRep').value).trim() || getTodayDDMMYYYY(),
+        nextStatus: chosenStatus,
         diagnostico_tecnico: up($('odsDiagnostico').value).trim(),
         reparacion_realizada: up($('odsReparacion').value).trim(),
         observaciones: up($('odsObservaciones').value).trim(),
@@ -648,7 +689,7 @@
 
       const savedFolio = _activeOdsFolio;
       closeOdsModals();
-      notify('ODS GUARDADA EN ' + savedFolio + ' (ESTATUS SIN CAMBIOS).');
+      notify('ODS GUARDADA EN ' + savedFolio + (chosenStatus ? ' (' + chosenStatus + ').' : '.'));
       openOdsQuickPreview(savedFolio);
     } catch (err) {
       notify(err.message, true);
