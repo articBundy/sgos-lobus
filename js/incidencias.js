@@ -60,18 +60,9 @@
     }
 
     function notify(msg, isError) {
-        const t = $('globalToast') || $('toastNotice');
-        if (!t) {
-            if (isError) alert(msg);
-            return;
+        if (global.SIGOS && global.SIGOS.Utils && global.SIGOS.Utils.notify) {
+            global.SIGOS.Utils.notify(msg, Boolean(isError));
         }
-        t.textContent = msg;
-        t.className = isError ? 'alert alert-error' : 'alert alert-ok';
-        t.classList.remove('hidden');
-        clearTimeout(t._timer);
-        t._timer = setTimeout(function () {
-            t.classList.add('hidden');
-        }, 3500);
     }
 
     // =========================================================================

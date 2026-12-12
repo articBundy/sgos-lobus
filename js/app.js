@@ -81,14 +81,10 @@
     });
   }
 
-
   function showToast(msg, isError = false) {
-    const el = $('globalToast');
-    if (!el) return;
-    el.textContent = msg;
-    el.className = isError ? 'alert alert-error' : 'alert alert-ok';
-    el.classList.remove('hidden');
-    setTimeout(() => el.classList.add('hidden'), 4000);
+    if (global.SIGOS && global.SIGOS.Utils && global.SIGOS.Utils.notify) {
+      global.SIGOS.Utils.notify(msg, isError);
+    }
   }
 
   function showAuthError(msg) {

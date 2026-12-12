@@ -380,10 +380,8 @@
       const clientRecord = freshDb.clients[cleanPhone];
       const finalClientName = clientRecord ? clientRecord.full_name : cleanName;
 
-      const isGarantia =
-        odeInput.servicio === 'GARANTIA' ||
-        (odeInput.suc_venta && odeInput.suc_venta.toUpperCase() !== 'CLIENTE PARTICULAR') ||
-        Boolean(odeInput.fecha_compra);
+      const rawServicio = String(odeInput.servicio || '').toUpperCase().trim();
+      const finalServicio = rawServicio === 'GARANTIA' ? 'GARANTIA' : 'REPARACION CON COSTO';
 
       const now = Date.now();
       createdOrder = {
@@ -399,8 +397,8 @@
           telefono_adicional: clientRecord ? (clientRecord.alt_phone || cleanAltPhone) : cleanAltPhone,
           fecha_ingreso: odeInput.fecha_ingreso,
           suc_venta: String(odeInput.suc_venta || 'CLIENTE PARTICULAR').toUpperCase().trim(),
-          fecha_compra: odeInput.fecha_compra || '',
-          servicio: isGarantia ? 'GARANTIA' : 'REPARACION CON COSTO',
+          fecha_compra: String(odeInput.fecha_compra || '').trim(),
+          servicio: finalServicio,
           marca: String(odeInput.marca || '').toUpperCase().trim(),
           descripcion: String(odeInput.descripcion || '').toUpperCase().trim(),
           distribuidor: String(odeInput.distribuidor || '').toUpperCase().trim(),

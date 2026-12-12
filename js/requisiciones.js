@@ -43,18 +43,9 @@
     }
 
     function notify(msg, isError) {
-        const t = $('toastNotice');
-        if (!t) {
-            if (isError) alert(msg);
-            return;
+        if (global.SIGOS && global.SIGOS.Utils && global.SIGOS.Utils.notify) {
+            global.SIGOS.Utils.notify(msg, Boolean(isError));
         }
-        t.textContent = msg;
-        t.style.background = isError ? '#b91c1c' : '#0f172a';
-        t.classList.remove('hidden');
-        clearTimeout(t._timer);
-        t._timer = setTimeout(function () {
-            t.classList.add('hidden');
-        }, 3400);
     }
 
     function getCurrentReqSnapshot() {

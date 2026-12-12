@@ -76,18 +76,9 @@
   }
 
   function notify(msg, isError) {
-    const t = $('toastNotice');
-    if (!t) {
-      if (isError) alert(msg);
-      return;
+    if (global.SIGOS && global.SIGOS.Utils && global.SIGOS.Utils.notify) {
+      global.SIGOS.Utils.notify(msg, Boolean(isError));
     }
-    t.textContent = msg;
-    t.style.background = isError ? '#b91c1c' : '#0f172a';
-    t.classList.remove('hidden');
-    clearTimeout(t._timer);
-    t._timer = setTimeout(function () {
-      t.classList.add('hidden');
-    }, 3400);
   }
 
   // =========================================================================
@@ -769,166 +760,8 @@
     $('drawerOdsQuickPreview').classList.remove('hidden');
   }
   // =========================================================================
-  // 4. PLANTILLA OFICIAL CALIBRADA PARA HOJA MEMBRETADA (3.0cm, SOLO ENTREGADO)
+  // 4. DELEGACION DE IMPRESION OFICIAL AL MOTOR CENTRAL (SIGOS.Documents)
   // =========================================================================
-  function getDynamicBoxStyle(text) {
-    const len = String(text || '').trim().length;
-    const lines = String(text || '').split(/\r?\n/).length;
-    if (len > 480 || lines > 7) return 'font-size:6.8pt;line-height:1.12;';
-    if (len > 280 || lines > 4) return 'font-size:7.6pt;line-height:1.18;';
-    return 'font-size:8.5pt;line-height:1.25;';
-  }
-
-  function buildOdsPrintHtml(order, branch) {
-    const ode = order.ode || {};
-    const ods = order.ods || {};
-    const branchName = up((branch && branch.name) || 'CS IXCOTEL');
-    const items = Array.isArray(ods.items) ? ods.items : [];
-
-    let itemsRows = '';
-    if (items.length > 0) {
-      items.forEach(function (it) {
-        itemsRows += `
-          <tr>
-            <td class="ods-cell-code">${escapeHtml(up(it.clave))}</td>
-            <td class="ods-cell-desc">${escapeHtml(up(it.descripcion))}</td>
-            <td class="ods-cell-qty">${escapeHtml(it.cant)}</td>
-            <td class="ods-cell-money">${State.formatCurrencyMXN(it.importe)}</td>
-            <td class="ods-cell-money">${State.formatCurrencyMXN(it.subtotal)}</td>
-          </tr>
-        `;
-      });
-    } else {
-      itemsRows = `
-        <tr>
-          <td class="ods-cell-code">&nbsp;</td>
-          <td class="ods-cell-desc">SIN REFACCIONES</td>
-          <td class="ods-cell-qty">0</td>
-          <td class="ods-cell-money">0,00 $</td>
-          <td class="ods-cell-money">0,00 $</td>
-        </tr>
-      `;
-    }
-
-    return `
-      <style>
-        .ods-print-sheet {
-          width: 21.59cm;
-          min-height: 27.94cm;
-          height: auto !important;
-          overflow: visible !important;
-          padding: 3.0cm 1.2cm 1.1cm 1.2cm !important;
-          text-transform: uppercase;
-        }
-        .ods-main-title { text-align: center; font-size: 11.5pt; font-weight: 700; text-decoration: underline; margin-bottom: 6px; }
-        .ods-sec-title { text-align: center; font-size: 9.5pt; font-weight: 700; text-decoration: underline; margin: 7px 0 3px; }
-        .ods-tbl { width: 100%; border-collapse: collapse; table-layout: fixed; }
-        .ods-tbl td { border: 1.4px solid #000; padding: 3.5px 6px; font-size: 8.3pt; vertical-align: middle; word-wrap: break-word; }
-        .ods-lbl { font-weight: 700; width: 19%; }
-        .ods-val { width: 29%; }
-        .ods-gap { width: 4%; }
-        .ods-box { border: 1.4px solid #000; padding: 4px 6px; min-height: 1.05cm; white-space: pre-line; word-break: break-word; overflow-wrap: anywhere; break-inside: avoid; }
-        .ods-parts-tbl { width: 100%; border-collapse: collapse; margin-top: 10px; }
-        .ods-parts-tbl thead { display: table-header-group; }
-        .ods-parts-tbl tr { break-inside: avoid; }
-        .ods-parts-tbl th { border: 1.4px solid #000; padding: 4px 6px; font-size: 8.5pt; font-weight: 700; text-align: left; background: #fff; }
-        .ods-parts-tbl td { border: 1.4px solid #000; padding: 4px 6px; font-size: 8pt; vertical-align: top; }
-        .ods-cell-code { width: 17%; }
-        .ods-cell-desc { width: 49%; }
-        .ods-cell-qty { width: 8%; text-align: center; }
-        .ods-cell-money { width: 13%; white-space: nowrap; }
-        .ods-total-row td { border: 1.4px solid #000; padding: 5px 6px; font-size: 9pt; font-weight: 700; }
-        .ods-total-val { text-decoration: underline; }
-        .ods-signatures { width: 100%; border-collapse: collapse; margin-top: 1.45cm; break-inside: avoid; }
-        .ods-signatures td { width: 33.33%; text-align: center; vertical-align: top; padding: 0 8px; font-size: 7.5pt; }
-        .ods-sig-line { border-top: 1.2px solid #000; padding-top: 3px; font-weight: 700; }
-        .ods-sig-name { margin-top: 4px; font-size: 8.3pt; }
-      </style>
-
-      <div class="print-sheet ods-print-sheet">
-        <div class="ods-main-title">ORDEN DE SALIDA</div>
-        <div class="ods-sec-title">DATOS GENERALES</div>
-
-        <table class="ods-tbl">
-          <tr>
-            <td class="ods-lbl">CENTRO DE SERVICIO:</td>
-            <td class="ods-val">${escapeHtml(branchName)}</td>
-            <td class="ods-gap"></td>
-            <td class="ods-lbl">FECHA REPARACION:</td>
-            <td class="ods-val">${escapeHtml(up(ods.fecha_reparacion))}</td>
-          </tr>
-          <tr>
-            <td class="ods-lbl">NOMBRE CLIENTE:</td>
-            <td class="ods-val">${escapeHtml(up(ode.nombre_cliente))}</td>
-            <td class="ods-gap"></td>
-            <td class="ods-lbl">MODELO:</td>
-            <td class="ods-val">${escapeHtml(up(ode.modelo_tipo))}</td>
-          </tr>
-          <tr>
-            <td class="ods-lbl">MARCA:</td>
-            <td class="ods-val">${escapeHtml(up(ode.marca))}</td>
-            <td class="ods-gap"></td>
-            <td class="ods-lbl">DESCRIPCI&Oacute;N:</td>
-            <td class="ods-val">${escapeHtml(up(ode.descripcion))}</td>
-          </tr>
-          <tr>
-            <td class="ods-lbl">ESTATUS:</td>
-            <td class="ods-val">${escapeHtml(up(order.status))}</td>
-            <td class="ods-gap"></td>
-            <td class="ods-lbl">SERVICIO:</td>
-            <td class="ods-val">${escapeHtml(up(ode.servicio))}</td>
-          </tr>
-        </table>
-
-        <div class="ods-sec-title">DIAGNOSTICO SERVICIO T&Eacute;CNICO</div>
-        <div class="ods-box" style="${getDynamicBoxStyle(ods.diagnostico_tecnico)}">${escapeHtml(up(ods.diagnostico_tecnico))}</div>
-
-        <div class="ods-sec-title">REPARACI&Oacute;N REALIZADA</div>
-        <div class="ods-box" style="${getDynamicBoxStyle(ods.reparacion_realizada)}">${escapeHtml(up(ods.reparacion_realizada))}</div>
-
-        <div class="ods-sec-title">OBSERVACIONES</div>
-        <div class="ods-box" style="${getDynamicBoxStyle(ods.observaciones)}">${escapeHtml(up(ods.observaciones))}</div>
-
-        <table class="ods-parts-tbl">
-          <thead>
-            <tr>
-              <th class="ods-cell-code">CLAVE</th>
-              <th class="ods-cell-desc">DESCRIPCI&Oacute;N</th>
-              <th class="ods-cell-qty">CANT</th>
-              <th class="ods-cell-money">IMPORTE</th>
-              <th class="ods-cell-money">SUBTOTAL</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${itemsRows}
-            <tr class="ods-total-row">
-              <td colspan="3"></td>
-              <td>TOTAL</td>
-              <td class="ods-total-val">${State.formatCurrencyMXN(ods.total || 0)}</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <table class="ods-signatures">
-          <tr>
-            <td>
-              <div class="ods-sig-line">FIRMA DEL T&Eacute;CNICO (REPARACI&Oacute;N)</div>
-              <div class="ods-sig-name">${escapeHtml(up(ode.tecnico))}</div>
-            </td>
-            <td>
-              <div class="ods-sig-line">NOMBRE Y FIRMA DE ENTREGA</div>
-              <div class="ods-sig-name">&nbsp;</div>
-            </td>
-            <td>
-              <div class="ods-sig-line">FIRMA DE CONFORMIDAD DEL CLIENTE</div>
-              <div class="ods-sig-name">${escapeHtml(up(ode.nombre_cliente))}</div>
-            </td>
-          </tr>
-        </table>
-      </div>
-    `;
-  }
-
   function printOrderODS(folio) {
     const order = State.getOrderByFolio(folio);
     if (!order || !order.ods) {
@@ -940,10 +773,8 @@
       openOdsQuickPreview(folio);
       return;
     }
-    const branch = State.getActiveBranch();
-    const html = buildOdsPrintHtml(order, branch);
-    if (Documents && Documents.openDocumentPreview) {
-      Documents.openDocumentPreview('ODS_' + order.folio, html, true);
+    if (Documents && Documents.printOrderODS) {
+      Documents.printOrderODS(folio);
     }
   }
 

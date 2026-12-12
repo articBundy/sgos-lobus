@@ -1,9 +1,9 @@
 {
   "name": "SGOS-LOBUS - Gestión de Servicio Técnico",
   "short_name": "SGOS-LOBUS",
-  "version": "1.0.4",
-  "updated_at": "2026-12-06",
-  "notes": "Reorganiza panel de Administracion en 5 pestanas y alinea enlaces DOM de catalogos",
+  "version": "1.0.5",
+  "updated_at": "2026-12-11",
+  "notes": "Libre eleccion de servicio en ODE, unificacion de notificaciones (utils.js) y calibracion oficial de impresion ODS",
   "files": [
     "actualizador.html",
     "index.html",
@@ -12,6 +12,7 @@
     "js/crypto.js",
     "js/storage.js",
     "js/state.js",
+    "js/utils.js",
     "js/documents.js",
     "js/ods.js",
     "js/requisiciones.js",
