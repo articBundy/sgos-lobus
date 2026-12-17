@@ -247,7 +247,7 @@
                       </div>
                       <div class="form-group">
                         <label for="popModelBrand">Marca *</label>
-                        <input type="text" id="popModelBrand" list="brandsList" class="uppercase">
+                        <input type="text" id="popModelBrand" class="uppercase" autocomplete="off">
                       </div>
                       <div class="form-group">
                         <label for="popModelDesc">Descripcion del Equipo *</label>
@@ -260,15 +260,7 @@
 
                   <div class="form-group">
                     <label for="odeMarca">Marca *</label>
-                    <input type="text" id="odeMarca" list="brandsList" class="uppercase" required>
-                    <datalist id="brandsList">
-                      <option value="DEWALT">
-                      <option value="MAKITA">
-                      <option value="STANLEY">
-                      <option value="STIHL">
-                      <option value="GONI">
-                      <option value="MILWAUKEE">
-                    </datalist>
+                    <input type="text" id="odeMarca" class="uppercase" autocomplete="off" required>
                   </div>
                 </div>
 
@@ -738,44 +730,6 @@
 
       <!-- Popover flotante reutilizable para cambio rapido de estatus en [F2] -->
       <div id="quickStatusPopover" class="status-popover hidden"></div>
-
-      <!-- =================================================================== -->
-      <!-- MODAL DE EXPEDIENTE Y ENTREGA DE ORDEN (BLOQUE 3 / PRE-BLOQUE 4)    -->
-      <!-- =================================================================== -->
-      <div id="modalOrderDetail" class="modal-backdrop hidden">
-        <div class="modal-box modal-lg">
-          <div
-            style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:8px;margin-bottom:12px;">
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <h3 id="detTitle" style="color:var(--primary);font-size:15px;">Expediente de Orden</h3>
-              <span id="detCurrentStatusBadge" class="status-badge"></span>
-            </div>
-            <button type="button" id="btnCloseDetailModal" class="btn btn-outline btn-sm">Cerrar [ESC]</button>
-          </div>
-
-          <div id="detOdeSummary" class="grid-2" style="font-size:12.5px;margin-bottom:10px;"></div>
-          <div id="detOdsSummary" class="panel"
-            style="background:#f8fafc;padding:10px;font-size:12.5px;margin-bottom:10px;"></div>
-
-          <div style="border-top:1px solid var(--border);padding-top:10px;margin-top:10px;">
-            <div class="grid-2" style="align-items:end;">
-              <div class="form-group" style="margin-bottom:0;">
-                <label for="detStatusSelect">Cambiar Estatus de la Orden</label>
-                <select id="detStatusSelect"></select>
-              </div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
-                <button type="button" id="btnDetSaveStatus" class="btn btn-primary btn-sm">Guardar Estatus</button>
-                <button type="button" id="btnDetQuickDeliver" class="btn btn-success btn-sm">Marcar ENTREGADO</button>
-              </div>
-            </div>
-
-            <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap;">
-              <button type="button" id="btnDetPrintOde" class="btn btn-outline btn-sm">Vista Previa ODE</button>
-              <button type="button" id="btnDetPrintOds" class="btn btn-accent btn-sm">Vista Previa ODS</button>
-            </div>
-          </div>
-        </div>
-      </div>
 
       <!-- =================================================================== -->
       <!-- MODAL OCULTO: DIAGNOSTICO Y PRORROGA DE LICENCIA                    -->

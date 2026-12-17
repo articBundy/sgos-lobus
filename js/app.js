@@ -27,9 +27,7 @@
   let _dismissedNewModel = '';
 
   let _quickSelectedFilters = new Set();
-  let _activeDetailFolio = null;
   let _popoverTargetFolio = null;
-
 
   const SVG_ICON_ODE = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>';
   const SVG_ICON_ODS = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><polyline points="9 15 11 17 15 13"/></svg>';
@@ -265,7 +263,6 @@
 
   function handleGlobalExpirationKickout() {
     closeQuickSearchDrawer();
-    if ($('modalOrderDetail')) $('modalOrderDetail').classList.add('hidden');
     if ($('modalSuAuth')) $('modalSuAuth').classList.add('hidden');
     if ($('modalLicenseSecret')) $('modalLicenseSecret').classList.add('hidden');
     $('viewMain').classList.add('hidden');
@@ -286,9 +283,6 @@
         refreshPassiveViews();
         if ($('drawerQuickSearch') && !$('drawerQuickSearch').classList.contains('hidden')) {
           renderQuickSearchDrawer();
-        }
-        if (_activeDetailFolio && $('modalOrderDetail') && !$('modalOrderDetail').classList.contains('hidden')) {
-          openOrderDetailModal(_activeDetailFolio);
         }
       },
       function () {
@@ -491,6 +485,116 @@
     }
 
     refreshAllAutoGrowFields();
+  }
+
+  function getOfficialBrandsList() {
+    const raw = (State && Array.isArray(State.DEFAULT_BRANDS))
+      ? State.DEFAULT_BRANDS
+      : ['DEWALT', 'MAKITA', 'STANLEY', 'STIHL', 'GONI', 'MILWAUKEE'];
+    return raw.map(function (b) { return String(b || '').toUpperCase().trim(); }).filter(Boolean);
+  }
+
+  function attachOfficialBrandsDropdown(inputEl, nextFocusId) {
+    if (!inputEl || !inputEl.parentNode || inputEl._brandDropdownBound) return;
+    inputEl._brandDropdownBound = true;
+
+    const box = document.createElement('div');
+    box.className = 'brand-suggest-box hidden';
+    box.style.cssText =
+      'position:absolute;left:0;right:0;top:100%;z-index:600;border:1px solid var(--primary);' +
+      'background:#fff;border-radius:4px;max-height:175px;overflow-y:auto;' +
+      'box-shadow:0 8px 20px rgba(15,23,42,.18);';
+    inputEl.parentNode.appendChild(box);
+
+    let activeIdx = -1;
+
+    function hideBox() {
+      activeIdx = -1;
+      box.classList.add('hidden');
+    }
+
+    function selectBrand(brandName) {
+      inputEl.value = brandName;
+      hideBox();
+      refreshAllAutoGrowFields();
+      if (nextFocusId && $(nextFocusId)) {
+        $(nextFocusId).focus();
+      }
+    }
+
+    function renderOptions() {
+      if (inputEl.readOnly || inputEl.disabled) {
+        hideBox();
+        return;
+      }
+      const q = String(inputEl.value || '').toUpperCase().trim();
+      const allOfficial = getOfficialBrandsList();
+      const matches = q
+        ? allOfficial.filter(function (b) { return b.includes(q); })
+        : allOfficial;
+
+      if (matches.length === 0) {
+        hideBox();
+        return;
+      }
+
+      activeIdx = -1;
+      box.innerHTML = '';
+      matches.forEach(function (brand, idx) {
+        const item = document.createElement('div');
+        item.dataset.brandIdx = String(idx);
+        item.textContent = brand;
+        item.style.cssText =
+          'padding:6px 10px;border-bottom:1px solid #e2e8f0;cursor:pointer;' +
+          'font-size:12.5px;font-weight:600;color:var(--text);';
+        item.onmouseenter = function () {
+          activeIdx = idx;
+          highlightRow();
+        };
+        item.onmousedown = function (e) {
+          e.preventDefault();
+          selectBrand(brand);
+        };
+        box.appendChild(item);
+      });
+      box.classList.remove('hidden');
+    }
+
+    function highlightRow() {
+      const rows = box.children;
+      for (let i = 0; i < rows.length; i++) {
+        rows[i].style.background = (i === activeIdx) ? '#eff6ff' : '#fff';
+        rows[i].style.color = (i === activeIdx) ? 'var(--primary)' : 'var(--text)';
+      }
+    }
+
+    inputEl.addEventListener('focus', renderOptions);
+    inputEl.addEventListener('click', renderOptions);
+    inputEl.addEventListener('input', renderOptions);
+    inputEl.addEventListener('blur', function () {
+      setTimeout(hideBox, 140);
+    });
+    inputEl.addEventListener('keydown', function (e) {
+      if (box.classList.contains('hidden')) return;
+      const rows = box.children;
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        activeIdx = (activeIdx + 1) % rows.length;
+        highlightRow();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        activeIdx = (activeIdx - 1 + rows.length) % rows.length;
+        highlightRow();
+      } else if (e.key === 'Enter' && activeIdx >= 0 && rows[activeIdx]) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        selectBrand(rows[activeIdx].textContent);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        hideBox();
+      }
+    });
   }
 
   function handleModelLookup(showPromptIfNew) {
@@ -817,91 +921,6 @@
       );
     });
   }
-
-  // =========================================================================
-  // 6. MODAL DE EXPEDIENTE Y ENTREGA (#modalOrderDetail)
-  // =========================================================================
-  function openOrderDetailModal(folio) {
-    const order = State.getOrderByFolio(folio);
-    if (!order) return;
-    _activeDetailFolio = order.folio;
-
-    if ($('detailModalTitle')) {
-      $('detailModalTitle').textContent = 'Expediente Orden ' + order.folio + ' — ' + order.ode.nombre_cliente;
-    }
-
-    const bodyEl = $('detailOrderBody');
-    if (bodyEl) {
-      const odsBlock = order.ods
-        ? '<div class="panel" style="margin-top:10px;margin-bottom:0;background:#f8fafc;">' +
-        '<div style="font-weight:700;color:var(--primary);margin-bottom:6px;">Resumen Orden de Servicio (ODS)</div>' +
-        '<div class="grid-2" style="font-size:12.5px;">' +
-        '<div><strong>Fecha Reparacion:</strong> ' + escapeHtml(order.ods.fecha_reparacion) + '</div>' +
-        '<div><strong>Total ODS:</strong> <span style="color:var(--success);font-weight:700;">' + State.formatCurrencyMXN(order.ods.total) + '</span></div>' +
-        '<div style="grid-column:1 / -1;"><strong>Diagnostico:</strong> ' + escapeHtml(order.ods.diagnostico_tecnico) + '</div>' +
-        '<div style="grid-column:1 / -1;"><strong>Reparacion:</strong> ' + escapeHtml(order.ods.reparacion_realizada) + '</div>' +
-        '</div>' +
-        '</div>'
-        : '<div style="margin-top:8px;font-size:12.5px;color:var(--muted);">Aun no se ha generado la ODS para este equipo.</div>';
-
-      bodyEl.innerHTML =
-        '<div style="margin-bottom:8px;"><span class="status-badge ' + getStatusBadgeClass(order.status) + '">' + escapeHtml(order.status) + '</span></div>' +
-        '<div class="grid-2" style="font-size:12.5px;">' +
-        '<div><strong>Cliente:</strong> ' + escapeHtml(order.ode.nombre_cliente) + '</div>' +
-        '<div><strong>Telefono:</strong> ' + escapeHtml(order.ode.numero_contacto) + (order.ode.telefono_adicional ? ' / ' + escapeHtml(order.ode.telefono_adicional) : '') + '</div>' +
-        '<div><strong>Ingreso:</strong> ' + escapeHtml(order.ode.fecha_ingreso) + ' | <strong>Servicio:</strong> ' + escapeHtml(order.ode.servicio) + '</div>' +
-        '<div><strong>Equipo:</strong> ' + escapeHtml(order.ode.marca) + ' ' + escapeHtml(order.ode.modelo_tipo) + '</div>' +
-        '<div><strong>Serie:</strong> ' + escapeHtml(order.ode.serie) + ' | <strong>Estado Fisico:</strong> ' + escapeHtml(order.ode.estado_fisico) + '</div>' +
-        '<div><strong>Tecnico:</strong> ' + escapeHtml(order.ode.tecnico) + '</div>' +
-        '<div style="grid-column:1 / -1;"><strong>Falla Reportada:</strong> ' + escapeHtml(order.ode.falla_reportada) + '</div>' +
-        '</div>' +
-        odsBlock;
-    }
-
-    const sel = $('detailStatusSelect');
-    if (sel) {
-      sel.innerHTML = '';
-      ORDER_STATUS_LIST.forEach(function (st) {
-        const opt = document.createElement('option');
-        opt.value = st;
-        opt.textContent = st;
-        if (st === order.status) opt.selected = true;
-        sel.appendChild(opt);
-      });
-    }
-
-    const btnQuickDeliver = $('btnQuickDeliver');
-    const btnPrintOds = $('btnDetailPreviewODS');
-
-    if (order.ods) {
-      if (btnQuickDeliver) btnQuickDeliver.classList.toggle('hidden', order.status === 'ENTREGADO');
-      if (btnPrintOds) {
-        btnPrintOds.classList.remove('hidden');
-        btnPrintOds.disabled = order.status !== 'ENTREGADO';
-      }
-    } else {
-      if (btnQuickDeliver) btnQuickDeliver.classList.add('hidden');
-      if (btnPrintOds) btnPrintOds.classList.add('hidden');
-    }
-
-    $('modalOrderDetail').classList.remove('hidden');
-  }
-
-  async function handleSaveDetailStatus(forcedStatus) {
-    if (!_activeDetailFolio) return;
-    const sel = $('detailStatusSelect');
-    const targetStatus = forcedStatus || (sel ? sel.value : null);
-    if (!targetStatus) return;
-    try {
-      await State.updateOrderStatus(_activeDetailFolio, targetStatus);
-      refreshPassiveViews();
-      openOrderDetailModal(_activeDetailFolio);
-      showToast('Estatus de ' + _activeDetailFolio + ' actualizado a ' + targetStatus + '.');
-    } catch (err) {
-      showToast(err.message, true);
-    }
-  }
-
 
   // =========================================================================
   // 7. CONSULTA RAPIDA [F2] (TARJETAS ORIGINALES + ICONOS DISCRETOS + POPOVER)
@@ -1438,6 +1457,9 @@
       if ($('modelQuickPopover')) $('modelQuickPopover').classList.add('hidden');
     });
 
+    attachOfficialBrandsDropdown($('odeMarca'), 'odeDescripcion');
+    attachOfficialBrandsDropdown($('popModelBrand'), 'popModelDesc');
+
     ['popClientPhone', 'popClientName'].forEach(function (id) {
       if ($(id)) {
         $(id).addEventListener('keydown', function (e) {
@@ -1498,19 +1520,6 @@
     bindClick('btnQuickSearchF2', openQuickSearchDrawer);
     bindClick('btnCloseDrawer', closeQuickSearchDrawer);
     if ($('quickSearchInput')) $('quickSearchInput').addEventListener('input', renderQuickSearchDrawer);
-
-    bindClick('btnCloseDetailModal', function () {
-      _activeDetailFolio = null;
-      if ($('modalOrderDetail')) $('modalOrderDetail').classList.add('hidden');
-    });
-    bindClick('btnSaveDetailStatus', function () { handleSaveDetailStatus(null); });
-    bindClick('btnQuickDeliver', function () { handleSaveDetailStatus('ENTREGADO'); });
-    bindClick('btnDetailPreviewODE', function () {
-      if (_activeDetailFolio) printOrderODE(_activeDetailFolio);
-    });
-    bindClick('btnDetailPreviewODS', function () {
-      if (_activeDetailFolio) printOrderODS(_activeDetailFolio);
-    });
 
     bindClick('secretHeaderTrigger', handleSecretTriggerClick);
     bindClick('btnCloseSecretModal', function () {
@@ -1602,10 +1611,7 @@
         if ($('clientQuickPopover')) $('clientQuickPopover').classList.add('hidden');
         if ($('modelQuickPopover')) $('modelQuickPopover').classList.add('hidden');
         if ($('modalLicenseSecret')) $('modalLicenseSecret').classList.add('hidden');
-        if ($('modalOrderDetail')) $('modalOrderDetail').classList.add('hidden');
         if ($('modalSuAuth')) $('modalSuAuth').classList.add('hidden');
-
-        _activeDetailFolio = null;
       }
 
     });

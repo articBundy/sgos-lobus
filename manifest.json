@@ -1,9 +1,9 @@
 {
   "name": "SGOS-LOBUS - Gestión de Servicio Técnico",
   "short_name": "SGOS-LOBUS",
-  "version": "1.0.5",
-  "updated_at": "2026-12-11",
-  "notes": "Libre eleccion de servicio en ODE, unificacion de notificaciones (utils.js) y calibracion oficial de impresion ODS",
+  "version": "1.0.6",
+  "updated_at": "2026-12-17",
+  "notes": "Entrega en 1 clic en Explorador ODS, despliegue dinamico de marcas oficiales en ODE, recalibracion de margen superior ODS y limpieza de codigo huerfano",
   "files": [
     "actualizador.html",
     "index.html",

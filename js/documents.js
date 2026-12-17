@@ -275,7 +275,7 @@
           min-height: 27.94cm;
           height: auto !important;
           overflow: visible !important;
-          padding: 2.70cm 1.85cm 1.40cm 1.90cm !important;
+          padding: 3.20cm 1.85cm 1.40cm 1.90cm !important;
           text-transform: uppercase;
         }
         .ods-main-title {

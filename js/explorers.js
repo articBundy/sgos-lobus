@@ -404,6 +404,7 @@
         const items = Array.isArray(ods.items) ? ods.items : [];
         const deliveredDate = order.delivered_at ? formatDateFromTs(order.delivered_at, true) : 'PENDIENTE';
         const isDelivered = order.status === 'ENTREGADO';
+        const canQuickDeliver = order.status === 'REPARADO';
 
         const itemsRowsHtml = items.length > 0
             ? items.map(function (it) {
@@ -421,9 +422,10 @@
 
         container.innerHTML = `
       <div class="panel-header">
-        <div>
-          <span style="font-size:16px;font-weight:800;color:var(--primary);margin-right:8px;">ODS ${escapeHtml(order.folio)}</span>
+        <div style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:16px;font-weight:800;color:var(--primary);">ODS ${escapeHtml(order.folio)}</span>
           <span class="status-badge ${getStatusBadgeClass(order.status)}">${escapeHtml(order.status)}</span>
+          ${canQuickDeliver ? '<button type="button" id="btnExpOdsDeliver" class="btn btn-primary btn-sm">Marcar ENTREGADO</button>' : ''}
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button type="button" id="btnExpOdsEdit" class="btn btn-outline btn-sm">Editar ODS</button>
@@ -477,6 +479,20 @@
       </div>
     `;
 
+        if ($('btnExpOdsDeliver')) {
+            $('btnExpOdsDeliver').onclick = async function () {
+                try {
+                    await State.updateOrderStatus(order.folio, 'ENTREGADO');
+                    if (global.SIGOS && global.SIGOS.Utils && global.SIGOS.Utils.notify) {
+                        global.SIGOS.Utils.notify('ORDEN ' + order.folio + ' MARCADA COMO ENTREGADA.');
+                    }
+                } catch (err) {
+                    if (global.SIGOS && global.SIGOS.Utils && global.SIGOS.Utils.notify) {
+                        global.SIGOS.Utils.notify(err.message, true);
+                    }
+                }
+            };
+        }
         if ($('btnExpOdsEdit')) $('btnExpOdsEdit').onclick = function () { if (global.SIGOS.ODS) global.SIGOS.ODS.openEditor(order.folio); };
         if ($('btnExpOdsPrint')) $('btnExpOdsPrint').onclick = function () { if (global.SIGOS.ODS) global.SIGOS.ODS.printOrderODS(order.folio); };
     }
